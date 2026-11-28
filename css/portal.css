@@ -1,6 +1,6 @@
 /* Portal — estilos */
 :root{
-  --portal-versao:"2.0";
+  --portal-versao:"2.1";
   --raio:16px;
   font-family:"Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
   color:var(--tinta); background:var(--fundo);
@@ -287,3 +287,9 @@ details summary{cursor:pointer;color:var(--suave);font-size:.9rem;margin:.4rem 0
 .partes li{font-size:.9rem}
 .partes li b{font-weight:600}
 #dlg-transf-app{width:min(560px,94vw)}
+
+/* ---- 2.1: botões de perigo (Repor, Apagar, Eliminar, Cancelar) com relevo, para se perceber que são botões ---- */
+.btn.perigo,.btn.texto.perigo{background:var(--cartao);color:var(--erro);border:1px solid color-mix(in srgb,var(--erro) 45%,transparent);box-shadow:0 1px 0 color-mix(in srgb,var(--erro) 25%,transparent),0 2px 6px rgba(0,0,0,.08);text-decoration:none}
+.btn.perigo:hover,.btn.texto.perigo:hover{background:color-mix(in srgb,var(--erro) 8%,var(--cartao))}
+.btn.perigo:active,.btn.texto.perigo:active{transform:translateY(1px);box-shadow:none}
+.btn.primario.perigo,.btn.primario.perigo-forte,#c-sim.perigo{background:var(--erro);color:#fff;border-color:var(--erro)}

@@ -1,4 +1,4 @@
-# Portal — LEIA-ME (versão 2.0)
+# Portal — LEIA-ME (versão 2.1)
 
 > Guia completo e ilustrado: os PDFs "Portal - Guias". Este ficheiro é o resumo técnico.
 
@@ -8,6 +8,7 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 | Versão | Data | Título | O que mudou |
 |---|---|---|---|
+| 2.1 | 28/11/2026 | Lock closes windows, deletion password | Ao bloquear, fecham-se todas as janelas abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Botões de Repor, Apagar e Eliminar com relevo. Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal". |
 | 2.0 | 28/11/2026 | Transfer window, data-only delete | Transferir uma app abre uma janela com barra, %, velocidade e tempo, Pausar, Retomar e Cancelar; continua com a janela fechada; tocar na app volta a abri-la (não começa outra). Transferências: também o que chega (↓), com barra (apps, dados, PDFs). Versão ativa: a lista lê as versões do Drive na hora. "Apagar só os dados deste aparelho" (o programa fica). "Repor este aparelho" pede a palavra-passe de eliminação. "Este aparelho" mostra onde está o espaço. Corrigida a barra dos envios presa a 50%; a preparação dos ficheiros antigos mostra o progresso. Definições com a largura toda. |
 | 1.9 | 28/11/2026 | Phase 4: apps on other devices | Fase 4: apps juntadas noutro aparelho aparecem em "No Drive, ainda não neste aparelho" (Transferir); versão nova no Drive aparece no cartão ("↓ versão N"); o Portal pergunta sempre. Versão ativa por aparelho (menu ⋯). Eliminar de vez (também no Drive) com palavra-passe de eliminação; lixo do Drive, 30 dias. App apagada do Drive: pergunta se a apaga do aparelho. Juntar uma app que já está no Drive nunca escreve por cima de uma versão. Desbloquear volta ao ecrã principal. PDFs abertos com o nome no histórico e guardados em memória durante a sessão. |
 | 1.8 | 27/11/2026 | Phase 3: sync between devices | Fase 3: recebe do Drive só o que mudou noutros aparelhos (ao entrar, de 30 em 30 s, "Sincronizar agora"); as apps abertas veem as mudanças logo. Conflitos: fica o mais recente, com aviso. Browser: os dados vêm do Drive em cada sessão e os PDFs quando os abres; não ficam guardados. Instalado: guarda tudo. Aviso ao sair de uma app com alterações por enviar. Histórico das transferências. Versão nova: verifica a cada ação e de 5 em 5 min; aviso de 5 s, bloqueia e volta ao ecrã principal. Documentação: pasta "Guias - últimas versões". |
@@ -155,7 +156,8 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 
 - **Não mexas à mão na pasta `Portal` do Drive.** O Portal só vê o que ele próprio criou.
 - **Esqueceste-te do PIN?** **Esqueci-me** repõe só esse aparelho (o que está no Drive fica), mas para voltar a entrar precisas do mesmo PIN, porque é único. A recuperação a sério chega na fase 6. Desde a 2.0, repor um aparelho pede REPOR e a palavra-passe de eliminação (sem internet, usa a cópia guardada no aparelho).
-- **"Pausar envios" só para os envios.** O aparelho continua a receber do Drive. Para testar um conflito, desliga a internet num dos aparelhos.
+- **Palavra-passe de eliminação:** pedida para Eliminar de vez e para Repor este aparelho; cria-se ou muda-se em Definições → Segurança (no Drive fica só o "resumo"). A recuperação pelo email chega na fase 6.
+- **"Pausar envios" só para os envios (decidido).** O aparelho continua a receber do Drive. Para testar um conflito, desliga a internet num dos aparelhos.
 - **Espaço:** o browser só liberta de vez o espaço do que foi apagado quando o Portal deixa de estar aberto (fecha todas as janelas). Definições → Este aparelho mostra a conta.
 - **Depois de atualizar para a 1.4, abre primeiro o PC:** o PIN do PC passa a ser o PIN único. Os outros aparelhos adotam-no a seguir.
 - **Atualizar uma app:** só no Portal (no PC): **⋯ → Atualizar**. Não mexes no GitHub nem no Drive.

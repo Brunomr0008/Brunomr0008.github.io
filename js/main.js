@@ -7,12 +7,13 @@ import * as Dados from './dados.js';
 import * as Sinc from './sinc.js';
 import * as Loja from './loja.js';
 
-const VERSAO = '2.0';
-const VERSAO_PORTAL = 'Portal 2.0 · 28/11/2026';
+const VERSAO = '2.1';
+const VERSAO_PORTAL = 'Portal 2.1 · 28/11/2026';
 // Versão que cada ficheiro deve ter nesta versão do Portal (para detetar atualizações incompletas)
-const ESPERADO = { 'index.html': '2.0', 'css/portal.css': '2.0', 'js/main.js': '2.0', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '2.0', 'js/sinc.js': '1.9', 'js/loja.js': '2.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '2.0' };
+const ESPERADO = { 'index.html': '2.1', 'css/portal.css': '2.1', 'js/main.js': '2.1', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '2.0', 'js/sinc.js': '1.9', 'js/loja.js': '2.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '2.1' };
 // Novidades: título em inglês (máx. 40 caracteres) e descrição em português
 const NOVIDADES = [
+  { v: '2.1', data: '28/11/2026', titulo: 'Lock closes windows, deletion password', texto: 'Ao bloquear, o Portal fecha todas as janelas que estiverem abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Os botões de Repor, Apagar e Eliminar parecem botões (com relevo). Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal".' },
   { v: '2.0', data: '28/11/2026', titulo: 'Transfer window, data-only delete',
     texto: 'Transferir uma app do Drive abre uma janela com a barra de progresso, a percentagem, a velocidade e o tempo que falta, com Pausar, Retomar e Cancelar. Podes fechar a janela e abrir outras apps: a transferência continua; tocar outra vez na app volta a abrir a janela (já não começa outra transferência). Nas Transferências aparece também o que está a chegar (↓), com barra: apps, dados e PDFs. Versão ativa: a lista lê na hora as versões que estão no Drive. Novo "Apagar só os dados deste aparelho" (o programa fica; os dados continuam no Drive). "Repor este aparelho" passa a pedir a palavra-passe de eliminação. "Este aparelho" mostra onde está o espaço (Portal, bibliotecas, programas, dados e espaço que o browser ainda não libertou). Corrigida a barra dos envios presa a meio (50%) depois de enviar um registo; a preparação dos ficheiros antigos para os outros aparelhos mostra o progresso. As Definições ocupam a largura toda do ecrã.' },
   { v: '1.9', data: '28/11/2026', titulo: 'Phase 4: apps on other devices',
@@ -369,7 +370,7 @@ function configInicial() {
     await Cofre.importar(remotoPin);
     registar('info', 'Aparelho novo ligado ao Portal com o PIN único.');
     E.desbloqueado = true;
-    $('#txt-pronto').textContent = `Ligado${E.email ? ' como ' + E.email : ''}. Este aparelho usa o PIN único do Portal.`;
+    $('#txt-pronto').textContent = `Bem-vindo ao Portal${E.email ? ', ' + E.email : ''}! Está tudo pronto neste aparelho.`;
     passo('pronto');
   };
   prepararAlternar($('#ecra-config'), t => { tipoNovo = t; ajustarCamposSegredo(t, $('#rot-seg1'), [$('#seg1'), $('#seg2')]); });
@@ -384,7 +385,7 @@ function configInicial() {
     await sincronizarPin(true);
     registar('info', 'PIN único do Portal criado.');
     E.desbloqueado = true;
-    $('#txt-pronto').textContent = `Ligado${E.email ? ' como ' + E.email : ''}. O PIN vai servir para todos os teus aparelhos.`;
+    $('#txt-pronto').textContent = `Bem-vindo ao Portal${E.email ? ', ' + E.email : ''}! Está tudo pronto neste aparelho.`;
     passo('pronto');
   };
   $('#btn-config-fim').onclick = () => { navigator.storage?.persist?.(); entrarNoInicio(); };
@@ -423,8 +424,10 @@ let compPin = 0;
 let tContagem = null;
 async function mostrarBloqueio() {
   E.desbloqueado = false;
+  // ao bloquear, fecham-se todas as janelas que estiverem abertas (as transferências continuam)
   if ($('#dlg-docs').open) fecharDocs(true);
-  if ($('#dlg-pin2').open) $('#dlg-pin2').close();
+  if ($('#dlg-def').open) fecharDefinicoes();
+  for (const d of $$('dialog[open]')) { try { d.close(); } catch (e) {} }
   verificarVersao();
   const tipo = await Cofre.tipo();
   compPin = tipo === 'pin' ? await Cofre.comprimento() : 0;
@@ -1726,7 +1729,50 @@ function desenharDrive() {
     if (q?.usage) $('#d-google').textContent += ` Drive: ${tam(+q.usage)}${q.limit ? ' de ' + tam(+q.limit) : ''} usados.`;
   }).catch(() => {});
 }
-function desenharSeguranca() { $('#d-bloq-min').value = String(E.bloquearMin); $('#d-mudar-form').hidden = true; }
+function desenharSeguranca() { $('#d-bloq-min').value = String(E.bloquearMin); $('#d-mudar-form').hidden = true; $('#d-elim-form').hidden = true; }
+// Palavra-passe de eliminação (para Eliminar de vez e Repor este aparelho): criar ou mudar
+let elimAtual = null;
+$('#d-elim').onclick = async () => {
+  const f = $('#d-elim-form');
+  if (!f.hidden) { f.hidden = true; return; }
+  if (!E.online || !Drive.temToken()) { aviso('Para criar ou mudar a palavra-passe de eliminação é preciso internet e ligar ao Drive.', { erro: true, acao: { texto: 'Ligar', fn: () => ligarGoogle() } }); return; }
+  let r;
+  try { r = await lerCodigoEliminacao(); } catch (e) { tratarErroDrive(e); return; }
+  elimAtual = r.c;
+  $('#de-atual-l').hidden = !elimAtual;
+  $('#de-info').textContent = elimAtual ? 'Escreve a atual e depois a nova (mínimo 6 caracteres, diferente do PIN).' : 'Ainda não tens: cria-a (mínimo 6 caracteres, diferente do PIN).';
+  for (const id of ['#de-atual', '#de-p1', '#de-p2']) $(id).value = '';
+  $('#erro-elim').textContent = '';
+  f.hidden = false;
+  (elimAtual ? $('#de-atual') : $('#de-p1')).focus();
+};
+$('#d-elim-ok').onclick = async () => {
+  const e = t => { $('#erro-elim').textContent = t; };
+  if (Date.now() < elEsperaAte) return e(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
+  const p1 = $('#de-p1').value, p2 = $('#de-p2').value;
+  if (elimAtual) {
+    e('A verificar…');
+    if (!(await Loja.verificarCom(elimAtual, $('#de-atual').value))) {
+      $('#de-atual').value = '';
+      registar('aviso', 'Palavra-passe de eliminação errada (ao mudá-la nas Definições).');
+      if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return e('A atual está errada. Demasiadas tentativas: espera 1 minuto.'); }
+      return e('A atual está errada.');
+    }
+    elTentativas = 0;
+  }
+  if (p1.length < 6) return e('Tem de ter pelo menos 6 caracteres.');
+  if (p1 !== p2) return e('As duas não são iguais.');
+  $('#d-elim-ok').disabled = true;
+  try {
+    e('A guardar…');
+    const c = await Loja.definirCodigoEliminacao(await garantirRaiz(), p1);
+    await A.conf.set('eliminarCod', c);
+    registar('info', elimAtual ? 'Palavra-passe de eliminação mudada (no Drive só o "resumo").' : 'Palavra-passe de eliminação criada (no Drive só o "resumo").');
+    $('#d-elim-form').hidden = true;
+    aviso(elimAtual ? 'Palavra-passe de eliminação mudada.' : 'Palavra-passe de eliminação criada.', { registo: false });
+  } catch (x) { e('Não foi possível: ' + x.message); tratarErroDrive(x); }
+  finally { $('#d-elim-ok').disabled = false; }
+};
 async function tamanhoCache(nome) {
   try {
     const c = await caches.open(nome);
