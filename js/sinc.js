@@ -4,7 +4,7 @@
 // Conflitos (o mesmo registo mudado em dois aparelhos): fica a alteração mais recente, e o Portal avisa.
 import * as Drive from './drive.js';
 
-export const V = '1.9';
+export const V = '2.3';
 const BD = () => self.GavetaBD;
 const PASTA = 'application/vnd.google-apps.folder';
 const PARALELO = 6;
@@ -51,6 +51,13 @@ async function aplicarRegisto(app, col, id, f, ctx) {
   if (local && local.md5 && local.md5 === f.md5Checksum) {
     if (local.driveId !== f.id) { local.driveId = f.id; s.put(local); }
     await BD().fim(t); return;
+  }
+  // Eco do próprio envio: esta versão no Drive foi enviada por ESTE aparelho (por exemplo, a app voltou a gravar
+  // enquanto o envio anterior ainda decorria). Não é um conflito: fica a versão deste aparelho, que segue no próximo envio.
+  if (local && local.pendente && ctx.aparelho && json.aparelho === ctx.aparelho) {
+    local.driveId = f.id; local.md5 = f.md5Checksum || local.md5; s.put(local);
+    await BD().fim(t);
+    return;
   }
   if (local && local.pendente) {
     if ((local.mod || 0) >= remMod) {
@@ -154,10 +161,10 @@ async function varrer(raiz, app, est, ctx) {
 
 /* ---------------- receber ---------------- */
 // apps: ids das apps instaladas neste aparelho. estado: o que ficou guardado da última vez (marca do Drive e pastas conhecidas).
-export async function receber(raiz, apps, { estado, gravar, progresso, sinal } = {}) {
+export async function receber(raiz, apps, { estado, gravar, progresso, sinal, aparelho } = {}) {
   const est = estado && estado.marca ? estado : { marca: null, pastas: {}, apps: [] };
   est.pastas = est.pastas || {}; est.apps = est.apps || [];
-  const ctx = { res: { registos: 0, ficheiros: 0, apagados: 0, conflitos: [], bytes: 0 }, mudou: new Set(), total: 0, feito: 0, semNome: 0, sinal,
+  const ctx = { res: { registos: 0, ficheiros: 0, apagados: 0, conflitos: [], bytes: 0 }, mudou: new Set(), total: 0, feito: 0, semNome: 0, sinal, aparelho,
     relatar: () => progresso?.(ctx.feito, ctx.total) };
   const novas = apps.filter(a => !est.apps.includes(a));
   if (!est.marca || novas.length) {

@@ -1,4 +1,4 @@
-# Portal — LEIA-ME (versão 2.2)
+# Portal — LEIA-ME (versão 2.3)
 
 > Guia completo e ilustrado: os PDFs "Portal - Guias". Este ficheiro é o resumo técnico.
 
@@ -8,6 +8,7 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 | Versão | Data | Título | O que mudou |
 |---|---|---|---|
+| 2.3 | 28/11/2026 | Fix false conflict warnings | Corrigido o aviso "Um registo mudou em dois aparelhos" que aparecia ao mudar coisas numa app (ex.: Mala de Viagem) só num aparelho: quando a app voltava a gravar durante um envio, o Portal confundia o próprio envio com outro aparelho. Agora reconhece o que ele próprio enviou; os conflitos verdadeiros continuam a ser avisados. |
 | 2.2 | 28/11/2026 | Phase 5: device approval | Fase 5: telemóvel-chave (Definições → Aparelhos). Um aparelho novo só entra depois de aprovado: QR e código de 6 caracteres (5 minutos, uma vez), aprovação assinada; retirar acesso (o aparelho apaga o que tinha); eliminar de vez noutro aparelho é um pedido ao telemóvel-chave; passar a chave; telemóvel perdido: outro assume com a palavra-passe de eliminação. Documentação: espaço de cada pasta. |
 | 2.1 | 28/11/2026 | Lock closes windows, deletion password | Ao bloquear, fecham-se todas as janelas abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Botões de Repor, Apagar e Eliminar com relevo. Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal". |
 | 2.0 | 28/11/2026 | Transfer window, data-only delete | Transferir uma app abre uma janela com barra, %, velocidade e tempo, Pausar, Retomar e Cancelar; continua com a janela fechada; tocar na app volta a abri-la (não começa outra). Transferências: também o que chega (↓), com barra (apps, dados, PDFs). Versão ativa: a lista lê as versões do Drive na hora. "Apagar só os dados deste aparelho" (o programa fica). "Repor este aparelho" pede a palavra-passe de eliminação. "Este aparelho" mostra onde está o espaço. Corrigida a barra dos envios presa a 50%; a preparação dos ficheiros antigos mostra o progresso. Definições com a largura toda. |

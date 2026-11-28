@@ -8,12 +8,13 @@ import * as Sinc from './sinc.js';
 import * as Loja from './loja.js';
 import * as Aparelhos from './aparelhos.js';
 
-const VERSAO = '2.2';
-const VERSAO_PORTAL = 'Portal 2.2 · 28/11/2026';
+const VERSAO = '2.3';
+const VERSAO_PORTAL = 'Portal 2.3 · 28/11/2026';
 // Versão que cada ficheiro deve ter nesta versão do Portal (para detetar atualizações incompletas)
-const ESPERADO = { 'index.html': '2.2', 'css/portal.css': '2.2', 'js/main.js': '2.2', 'js/aparelhos.js': '2.2', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '2.0', 'js/sinc.js': '1.9', 'js/loja.js': '2.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '2.2' };
+const ESPERADO = { 'index.html': '2.2', 'css/portal.css': '2.2', 'js/main.js': '2.3', 'js/aparelhos.js': '2.2', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '2.0', 'js/sinc.js': '2.3', 'js/loja.js': '2.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '2.3' };
 // Novidades: título em inglês (máx. 40 caracteres) e descrição em português
 const NOVIDADES = [
+  { v: '2.3', data: '28/11/2026', titulo: 'Fix false conflict warnings', texto: 'Corrigido o aviso "Um registo mudou em dois aparelhos" que aparecia ao mudar coisas numa app (por exemplo, na Mala de Viagem) só num aparelho. Acontecia quando a app voltava a gravar o mesmo registo enquanto o envio anterior ainda decorria: o Portal confundia o seu próprio envio com uma mudança feita noutro aparelho. Agora reconhece o que ele próprio enviou; os conflitos verdadeiros (o mesmo registo mudado em dois aparelhos) continuam a ser avisados.' },
   { v: '2.2', data: '28/11/2026', titulo: 'Phase 5: device approval', texto: 'Fase 5: telemóvel-chave. Em Definições → Aparelhos escolhes o telemóvel-chave; a partir daí, um aparelho novo só entra depois de aprovado nele: mostra um QR e um código de 6 caracteres (válido 5 minutos e só uma vez), e no telemóvel-chave lês o QR (ou escreves o código), confirmas e aprovas. Cada aparelho tem a sua chave (não sai do aparelho) e a aprovação é assinada. O telemóvel-chave também retira o acesso (o aparelho retirado apaga o que tinha guardado) e aprova os pedidos para eliminar uma app de vez feitos noutros aparelhos. Lista de aparelhos com o último acesso; mudar o nome; passar a chave a outro aparelho; telemóvel-chave perdido: outro aparelho assume com a palavra-passe de eliminação. Documentação: cada pasta mostra quanto ocupa.' },
   { v: '2.1', data: '28/11/2026', titulo: 'Lock closes windows, deletion password', texto: 'Ao bloquear, o Portal fecha todas as janelas que estiverem abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Os botões de Repor, Apagar e Eliminar parecem botões (com relevo). Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal".' },
   { v: '2.0', data: '28/11/2026', titulo: 'Transfer window, data-only delete',
@@ -1327,7 +1328,7 @@ async function receberDados() {
   try {
     const r = await Sinc.receber(raiz, E.apps.map(a => a.id), {
       estado: await A.conf.get('sinc'),
-      gravar: est => A.conf.set('sinc', est),
+      gravar: est => A.conf.set('sinc', est), aparelho: E.aparelho,
       progresso: (feito, total) => { if (!E.aReceber) return; E.aReceber.feito = feito; E.aReceber.total = total; atualizarEstado(); desenharEspera(); },
     });
     E.dadosProntos = true;
