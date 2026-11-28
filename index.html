@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f4f4b">
 <meta name="color-scheme" content="light dark">
-<meta name="portal-versao" content="1.9">
+<meta name="portal-versao" content="2.0">
 <script>try{document.documentElement.dataset.tema=localStorage.getItem('portal:tema')||'original'}catch(e){document.documentElement.dataset.tema='original'}</script>
 <title>Portal</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -208,7 +208,8 @@
       <button class="btn largo" type="button" id="m-enviar" hidden>↑ Enviar para o Drive</button>
       <button class="btn largo" type="button" id="m-versoes" hidden>Versão ativa neste aparelho…</button>
       <a class="btn largo" id="m-drive" target="_blank" rel="noopener" hidden>Ver no Google Drive</a>
-      <button class="btn largo perigo" type="button" id="m-apagar">Apagar deste aparelho</button>
+      <button class="btn largo perigo" type="button" id="m-apagar-dados">Apagar só os dados deste aparelho (ficam no Drive)…</button>
+      <button class="btn largo perigo" type="button" id="m-apagar">Apagar a app deste aparelho (programa e dados)…</button>
       <button class="btn largo perigo forte" type="button" id="m-eliminar">Eliminar de vez (também no Drive)…</button>
     </div>
     <div id="m-editar-form" class="sub" hidden>
@@ -228,6 +229,24 @@
     <p class="suave" id="v-texto">Cada aparelho escolhe a versão que usa. Os dados da app não mudam.</p>
     <ul class="lista-simples" id="v-lista"></ul>
     <div class="linha-btns fim"><button class="btn texto" value="fechar">Fechar</button></div>
+  </form>
+</dialog>
+
+<!-- ============ Transferir uma app do Drive (2.0): continua mesmo com a janela fechada ============ -->
+<dialog id="dlg-transf-app" class="dialogo">
+  <form method="dialog" class="dlg-corpo">
+    <h2 id="ta-titulo">A transferir</h2>
+    <p class="suave curto" id="ta-sub"></p>
+    <div class="progresso grande" id="ta-barra"><div></div><span>0%</span></div>
+    <p id="ta-linha" class="curto"></p>
+    <p class="erro" id="ta-erro"></p>
+    <p class="suave curto">Podes fechar esta janela e abrir outras apps: a transferência continua. Para voltar aqui, toca outra vez na app (ou no estado lá em cima).</p>
+    <div class="linha-btns fim">
+      <button class="btn texto perigo" type="button" id="ta-cancelar">Cancelar</button>
+      <button class="btn" type="button" id="ta-pausar">⏸ Pausar</button>
+      <button class="btn primario" type="button" id="ta-retomar" hidden>▶ Retomar</button>
+      <button class="btn texto" value="fechar">Fechar</button>
+    </div>
   </form>
 </dialog>
 
@@ -282,6 +301,7 @@
       <section data-sec="transf">
         <h3>Transferências</h3>
         <p class="suave curto">O que vai para o Drive (↑) e o que vem de lá (↓). O que pausares ou cancelares fica guardado neste aparelho.</p>
+        <div id="t-receber" class="transf-atual" hidden></div>
         <div id="t-atual" class="transf-atual"></div>
         <ul id="t-fila" class="lista-simples"></ul>
         <div class="linha-btns">
@@ -335,6 +355,10 @@
         <h3>Este aparelho</h3>
         <p id="d-espaco" class="suave"></p>
         <ul id="d-apps" class="lista-simples"></ul>
+        <ul id="d-partes" class="lista-simples partes"></ul>
+        <p class="suave curto" id="d-libertar" hidden></p>
+        <h3>Repor este aparelho</h3>
+        <p class="suave curto">Apaga tudo o que o Portal guardou NESTE aparelho: as apps (programas e dados), o PIN guardado, a ligação ao Google e as definições. O Google Drive fica como está; o que ainda não foi enviado perde-se. Pede a palavra-passe de eliminação.</p>
         <div class="linha-btns"><button class="btn texto perigo" type="button" id="d-repor">Repor este aparelho…</button></div>
       </section>
 

@@ -2,7 +2,7 @@
 // No Drive:  Portal/apps/<id>/dados/registos/<coleção>/<id>.json   e   Portal/apps/<id>/dados/ficheiros/<nome> (<id>).<ext>
 import * as Drive from './drive.js';
 
-export const V = '1.9';
+export const V = '2.0';
 const BD = () => self.GavetaBD;
 const PARALELO = 4;
 
@@ -59,7 +59,7 @@ async function marcar(loja, chave, ver, driveId, apagar, md5) {
 // Envia tudo o que está pendente, em rondas, até não sobrar nada (o que for chegando entretanto também vai).
 // progresso(app, enviado, concluido): enviado = bytes já enviados nesta sessão (com os ficheiros a meio);
 // concluido = bytes dos ficheiros já acabados (o resto que falta lê-se com contar()).
-export async function enviar(raiz, { sinal, progresso, aparelho } = {}) {
+export async function enviar(raiz, { sinal, progresso, aparelho, etiquetas } = {}) {
   let concluido = 0;
   const parcial = new Map();
   const relatar = app => progresso?.(app, concluido + [...parcial.values()].reduce((s, x) => s + x, 0), concluido);
@@ -148,11 +148,22 @@ export async function enviar(raiz, { sinal, progresso, aparelho } = {}) {
     if (falha) { falha.parcial = res; throw falha; }
   }
   // ficheiros enviados por versões antigas (sem etiqueta): põe-lhes a etiqueta com o id, para os outros aparelhos os reconhecerem
+  // (só uma vez: depois disso ficam com a etiqueta no Drive). Vai mostrando quantos já foram.
   const semEtiqueta = (await BD().todosPorIndice('ficheiros', 'pendente', 0)).filter(f => f.driveId && !f.etiq && !f.apagado);
-  for (const f of semEtiqueta) {
-    if (sinal?.aborted) break;
-    try { await Drive.etiquetar(f.driveId, { portal: 'ficheiro', app: f.app, pid: f.id }); } catch (e) { if (e.code !== 'nao_existe') break; }
-    await marcarEtiqueta(f.app, f.id);
+  if (semEtiqueta.length) {
+    let j = 0, feitos = 0, parou = false;
+    etiquetas?.(0, semEtiqueta.length);
+    const trab = async () => {
+      while (!parou && j < semEtiqueta.length) {
+        if (sinal?.aborted) { parou = true; break; }
+        const f = semEtiqueta[j++];
+        try { await Drive.etiquetar(f.driveId, { portal: 'ficheiro', app: f.app, pid: f.id }); }
+        catch (e) { if (e.code !== 'nao_existe') { parou = true; break; } }
+        await marcarEtiqueta(f.app, f.id);
+        etiquetas?.(++feitos, semEtiqueta.length);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALELO, semEtiqueta.length) }, trab));
   }
   return res;
 }

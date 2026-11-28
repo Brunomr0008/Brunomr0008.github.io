@@ -1,4 +1,4 @@
-# Portal — LEIA-ME (versão 1.9)
+# Portal — LEIA-ME (versão 2.0)
 
 > Guia completo e ilustrado: os PDFs "Portal - Guias". Este ficheiro é o resumo técnico.
 
@@ -8,6 +8,7 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 | Versão | Data | Título | O que mudou |
 |---|---|---|---|
+| 2.0 | 28/11/2026 | Transfer window, data-only delete | Transferir uma app abre uma janela com barra, %, velocidade e tempo, Pausar, Retomar e Cancelar; continua com a janela fechada; tocar na app volta a abri-la (não começa outra). Transferências: também o que chega (↓), com barra (apps, dados, PDFs). Versão ativa: a lista lê as versões do Drive na hora. "Apagar só os dados deste aparelho" (o programa fica). "Repor este aparelho" pede a palavra-passe de eliminação. "Este aparelho" mostra onde está o espaço. Corrigida a barra dos envios presa a 50%; a preparação dos ficheiros antigos mostra o progresso. Definições com a largura toda. |
 | 1.9 | 28/11/2026 | Phase 4: apps on other devices | Fase 4: apps juntadas noutro aparelho aparecem em "No Drive, ainda não neste aparelho" (Transferir); versão nova no Drive aparece no cartão ("↓ versão N"); o Portal pergunta sempre. Versão ativa por aparelho (menu ⋯). Eliminar de vez (também no Drive) com palavra-passe de eliminação; lixo do Drive, 30 dias. App apagada do Drive: pergunta se a apaga do aparelho. Juntar uma app que já está no Drive nunca escreve por cima de uma versão. Desbloquear volta ao ecrã principal. PDFs abertos com o nome no histórico e guardados em memória durante a sessão. |
 | 1.8 | 27/11/2026 | Phase 3: sync between devices | Fase 3: recebe do Drive só o que mudou noutros aparelhos (ao entrar, de 30 em 30 s, "Sincronizar agora"); as apps abertas veem as mudanças logo. Conflitos: fica o mais recente, com aviso. Browser: os dados vêm do Drive em cada sessão e os PDFs quando os abres; não ficam guardados. Instalado: guarda tudo. Aviso ao sair de uma app com alterações por enviar. Histórico das transferências. Versão nova: verifica a cada ação e de 5 em 5 min; aviso de 5 s, bloqueia e volta ao ecrã principal. Documentação: pasta "Guias - últimas versões". |
 | 1.7 | 27/11/2026 | Fast update checks, tidy guides | O Portal pergunta ao GitHub de minuto a minuto (e antes de cada envio para o Drive) se há versão nova; quando há, bloqueia e recarrega sozinho para a instalar, sem enviar nada com a versão antiga. Documentação: barra de progresso visível; na pasta Guias fica só a versão mais recente de cada guia (as anteriores vão para "Versões antigas"); aceita guias soltos, numa pasta ou num .zip; não envia outra vez um guia que já lá está. Transferências: mostra quanto falta enviar no total. |
@@ -37,7 +38,7 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 **Na fase 3 (versão 1.8) passou a funcionar:** os dados passam de um aparelho para os outros pelo Drive (só as diferenças), com conflitos resolvidos (fica o mais recente) e o histórico das transferências.
 
-**Na fase 4 (versão 1.9) passou a funcionar:** as apps do Drive aparecem nos outros aparelhos e transferes as que quiseres; versões novas e versão ativa por aparelho; eliminar de vez com palavra-passe.
+**Na fase 4 (versão 1.9) passou a funcionar:** as apps do Drive aparecem nos outros aparelhos e transferes as que quiseres; versões novas e versão ativa por aparelho; eliminar de vez com palavra-passe. **Na 2.0:** janela da transferência (pausar, retomar, cancelar), apagar só os dados, Repor com palavra-passe.
 
 **Ainda não funciona:** a aprovação de aparelhos novos pelo telemóvel principal (fase 5) e a cifra dos dados (fase 6). No browser sem instalar, os dados vêm do Drive em cada sessão e os PDFs quando os abres; não ficam guardados (só o que ainda não foi enviado e o programa das apps).
 
@@ -139,7 +140,7 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 | Versão do Portal desatualizada | Com internet, o Portal compara-se com o `versao.json` do GitHub a cada ação (abrir uma app, a Documentação, as definições, enviar para o Drive) e de 5 em 5 minutos (1.8). Quando há versão nova: aviso de 5 segundos, bloqueia e volta ao ecrã principal com a versão nova. Se houver uma mais recente: o PIN deixa entrar, mas as apps, a Documentação, as definições e os envios ficam parados até a versão nova estar instalada. Não há "continuar sem atualizar". Sem internet, entra normalmente. |
 | Juntar e atualizar | Dois botões separados. "Juntar app" é só para apps novas: se a app já existir, avisa e manda-te para "⋯ → Atualizar". "Atualizar" avisa se o ficheiro não parecer da mesma app (tu confirmas). |
 | Versões das apps | Ficam todas guardadas no Drive, cada uma na sua pasta `versoes/vN/`. |
-| Remover uma app | "Apagar deste aparelho": só aqui. "Eliminar de vez" (1.9): pede o nome da app e a palavra-passe de eliminação (no Drive só o "resumo"); a pasta vai para o lixo do Drive (30 dias); os outros aparelhos perguntam se a apagam. Na fase 5, também a aprovação no telemóvel principal. |
+| Remover uma app | "Apagar só os dados deste aparelho" (2.0): o programa fica, os dados continuam no Drive. "Apagar a app deste aparelho": programa e dados, só aqui. "Eliminar de vez" (1.9): pede o nome da app e a palavra-passe de eliminação (no Drive só o "resumo"); a pasta vai para o lixo do Drive (30 dias); os outros aparelhos perguntam se a apagam. Na fase 5, também a aprovação no telemóvel principal. |
 | Versão de cada app | Cada aparelho escolhe a versão ativa de cada app (normalmente a mais recente). |
 | Versão do Portal | Uma só (a do GitHub). Para voltar atrás, envia-se outra vez a versão antiga para o GitHub. Não se escolhe a versão do Portal. As versões antigas ficam arquivadas na secção Documentação (fase 2). |
 | Documentação (feito na 1.5–1.6) | Secção no Portal, atrás do PIN, guardada no Drive (`Portal/documentacao/`): Portal (versões), Guias, Regras, Decisões. Juntar ficheiros e pastas, mudar o nome, apagar (vai para o lixo do Drive, 30 dias). As 4 pastas principais não se apagam. Na pasta Guias, as pastas que juntas ficam como estão; o Portal mantém a pasta "Guias - últimas versões" com uma cópia (feita no próprio Drive) da versão mais recente de cada guia "N - Título (vX).pdf" (1.8). Arquivo automático: cada versão nova do Portal guarda-se sozinha em Portal (versões). |
@@ -153,7 +154,9 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 ## G. Coisas a saber
 
 - **Não mexas à mão na pasta `Portal` do Drive.** O Portal só vê o que ele próprio criou.
-- **Esqueceste-te do PIN?** **Esqueci-me** repõe só esse aparelho (o que está no Drive fica), mas para voltar a entrar precisas do mesmo PIN, porque é único. A recuperação a sério chega na fase 6.
+- **Esqueceste-te do PIN?** **Esqueci-me** repõe só esse aparelho (o que está no Drive fica), mas para voltar a entrar precisas do mesmo PIN, porque é único. A recuperação a sério chega na fase 6. Desde a 2.0, repor um aparelho pede REPOR e a palavra-passe de eliminação (sem internet, usa a cópia guardada no aparelho).
+- **"Pausar envios" só para os envios.** O aparelho continua a receber do Drive. Para testar um conflito, desliga a internet num dos aparelhos.
+- **Espaço:** o browser só liberta de vez o espaço do que foi apagado quando o Portal deixa de estar aberto (fecha todas as janelas). Definições → Este aparelho mostra a conta.
 - **Depois de atualizar para a 1.4, abre primeiro o PC:** o PIN do PC passa a ser o PIN único. Os outros aparelhos adotam-no a seguir.
 - **Atualizar uma app:** só no Portal (no PC): **⋯ → Atualizar**. Não mexes no GitHub nem no Drive.
 

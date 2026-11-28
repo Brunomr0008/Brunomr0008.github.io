@@ -1,6 +1,6 @@
 // drive.js — Google Drive (só a permissão drive.file: o Portal vê apenas o que ele próprio cria)
 
-export const V = '1.9';
+export const V = '2.0';
 export const ESCOPO = 'https://www.googleapis.com/auth/drive.file';
 const API = 'https://www.googleapis.com/drive/v3';
 const UP = 'https://www.googleapis.com/upload/drive/v3';
@@ -202,7 +202,27 @@ export async function mudancas(marca) {
   return { lista, marca: nova || marca };
 }
 export async function lerJSON(id) { return json(`${API}/files/${id}?alt=media`); }
-export async function lerBlob(id) { return (await pedido(`${API}/files/${id}?alt=media`)).blob(); }
+// Lê o conteúdo de um ficheiro. progresso(feito, total) vai sendo chamado enquanto chega; sinal permite parar a meio.
+export async function lerBlob(id, { progresso, sinal, tamanho } = {}) {
+  const r = await pedido(`${API}/files/${id}?alt=media`, sinal ? { signal: sinal } : {});
+  if (!progresso || !r.body?.getReader) return r.blob();
+  const total = +r.headers.get('Content-Length') || +tamanho || 0;
+  const tipo = r.headers.get('Content-Type') || '';
+  const leitor = r.body.getReader(), partes = [];
+  let feito = 0;
+  try {
+    for (;;) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      partes.push(value); feito += value.length;
+      progresso(feito, total);
+    }
+  } catch (e) {
+    if (e.name === 'AbortError' || sinal?.aborted) throw erro('cancelado', 'Cancelado.');
+    throw erro('rede', 'Sem ligação ao Google Drive.');
+  }
+  return new Blob(partes, { type: tipo });
+}
 
 export async function escreverJSON(nome, pai, obj) {
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });

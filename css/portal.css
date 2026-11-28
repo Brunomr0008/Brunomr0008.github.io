@@ -1,6 +1,6 @@
 /* Portal — estilos */
 :root{
-  --portal-versao:"1.9";
+  --portal-versao:"2.0";
   --raio:16px;
   font-family:"Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
   color:var(--tinta); background:var(--fundo);
@@ -181,7 +181,6 @@ details summary{cursor:pointer;color:var(--suave);font-size:.9rem;margin:.4rem 0
 .dialogo.def{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;border-radius:0;box-shadow:none}
 .dialogo.def::backdrop{background:var(--fundo)}
 .voltar-def{font-weight:700!important;color:var(--acento)!important;margin-bottom:.4rem}
-.def-conteudo{max-width:860px}
 .def-grelha{display:grid;grid-template-columns:200px 1fr;height:100%}
 .def-nav{background:var(--fundo2);padding:1.2rem .7rem;display:flex;flex-direction:column;gap:.2rem;overflow:auto}
 .def-nav h2{padding:0 .6rem;margin-bottom:.6rem}
@@ -278,3 +277,13 @@ details summary{cursor:pointer;color:var(--suave);font-size:.9rem;margin:.4rem 0
 .btn.perigo.forte{border-color:var(--erro)}
 .btn.primario.perigo-forte{background:var(--erro);border-color:var(--erro)}
 #v-lista li b{font-weight:700}
+
+/* ---- 2.0 ---- */
+.progresso.grande{height:34px}
+.progresso.grande span{line-height:34px;font-size:.95rem}
+.progresso.grande div{background:var(--acento);opacity:.35}
+.transf-atual+.transf-atual{margin-top:.6rem}
+.transf-atual .linha-btns{margin-top:.5rem}
+.partes li{font-size:.9rem}
+.partes li b{font-weight:600}
+#dlg-transf-app{width:min(560px,94vw)}
