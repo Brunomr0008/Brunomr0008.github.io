@@ -1,4 +1,4 @@
-# Portal — LEIA-ME (versão 2.1)
+# Portal — LEIA-ME (versão 2.2)
 
 > Guia completo e ilustrado: os PDFs "Portal - Guias". Este ficheiro é o resumo técnico.
 
@@ -8,6 +8,7 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 | Versão | Data | Título | O que mudou |
 |---|---|---|---|
+| 2.2 | 28/11/2026 | Phase 5: device approval | Fase 5: telemóvel-chave (Definições → Aparelhos). Um aparelho novo só entra depois de aprovado: QR e código de 6 caracteres (5 minutos, uma vez), aprovação assinada; retirar acesso (o aparelho apaga o que tinha); eliminar de vez noutro aparelho é um pedido ao telemóvel-chave; passar a chave; telemóvel perdido: outro assume com a palavra-passe de eliminação. Documentação: espaço de cada pasta. |
 | 2.1 | 28/11/2026 | Lock closes windows, deletion password | Ao bloquear, fecham-se todas as janelas abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Botões de Repor, Apagar e Eliminar com relevo. Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal". |
 | 2.0 | 28/11/2026 | Transfer window, data-only delete | Transferir uma app abre uma janela com barra, %, velocidade e tempo, Pausar, Retomar e Cancelar; continua com a janela fechada; tocar na app volta a abri-la (não começa outra). Transferências: também o que chega (↓), com barra (apps, dados, PDFs). Versão ativa: a lista lê as versões do Drive na hora. "Apagar só os dados deste aparelho" (o programa fica). "Repor este aparelho" pede a palavra-passe de eliminação. "Este aparelho" mostra onde está o espaço. Corrigida a barra dos envios presa a 50%; a preparação dos ficheiros antigos mostra o progresso. Definições com a largura toda. |
 | 1.9 | 28/11/2026 | Phase 4: apps on other devices | Fase 4: apps juntadas noutro aparelho aparecem em "No Drive, ainda não neste aparelho" (Transferir); versão nova no Drive aparece no cartão ("↓ versão N"); o Portal pergunta sempre. Versão ativa por aparelho (menu ⋯). Eliminar de vez (também no Drive) com palavra-passe de eliminação; lixo do Drive, 30 dias. App apagada do Drive: pergunta se a apaga do aparelho. Juntar uma app que já está no Drive nunca escreve por cima de uma versão. Desbloquear volta ao ecrã principal. PDFs abertos com o nome no histórico e guardados em memória durante a sessão. |
@@ -41,7 +42,9 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 **Na fase 4 (versão 1.9) passou a funcionar:** as apps do Drive aparecem nos outros aparelhos e transferes as que quiseres; versões novas e versão ativa por aparelho; eliminar de vez com palavra-passe. **Na 2.0:** janela da transferência (pausar, retomar, cancelar), apagar só os dados, Repor com palavra-passe.
 
-**Ainda não funciona:** a aprovação de aparelhos novos pelo telemóvel principal (fase 5) e a cifra dos dados (fase 6). No browser sem instalar, os dados vêm do Drive em cada sessão e os PDFs quando os abres; não ficam guardados (só o que ainda não foi enviado e o programa das apps).
+**Na fase 5 (versão 2.2) passou a funcionar:** o telemóvel-chave aprova os aparelhos novos (QR ou código de 5 minutos) e retira o acesso; eliminar de vez noutro aparelho passa por ele.
+
+**Ainda não funciona:** a cifra dos dados e o código de recuperação (fase 6). No browser sem instalar, os dados vêm do Drive em cada sessão e os PDFs quando os abres; não ficam guardados (só o que ainda não foi enviado e o programa das apps).
 
 ---
 
@@ -141,7 +144,8 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 | Versão do Portal desatualizada | Com internet, o Portal compara-se com o `versao.json` do GitHub a cada ação (abrir uma app, a Documentação, as definições, enviar para o Drive) e de 5 em 5 minutos (1.8). Quando há versão nova: aviso de 5 segundos, bloqueia e volta ao ecrã principal com a versão nova. Se houver uma mais recente: o PIN deixa entrar, mas as apps, a Documentação, as definições e os envios ficam parados até a versão nova estar instalada. Não há "continuar sem atualizar". Sem internet, entra normalmente. |
 | Juntar e atualizar | Dois botões separados. "Juntar app" é só para apps novas: se a app já existir, avisa e manda-te para "⋯ → Atualizar". "Atualizar" avisa se o ficheiro não parecer da mesma app (tu confirmas). |
 | Versões das apps | Ficam todas guardadas no Drive, cada uma na sua pasta `versoes/vN/`. |
-| Remover uma app | "Apagar só os dados deste aparelho" (2.0): o programa fica, os dados continuam no Drive. "Apagar a app deste aparelho": programa e dados, só aqui. "Eliminar de vez" (1.9): pede o nome da app e a palavra-passe de eliminação (no Drive só o "resumo"); a pasta vai para o lixo do Drive (30 dias); os outros aparelhos perguntam se a apagam. Na fase 5, também a aprovação no telemóvel principal. |
+| Aparelhos (fase 5, 2.2) | Telemóvel-chave escolhido em Definições → Aparelhos (com a palavra-passe de eliminação). Aparelho novo: QR e código de 6 caracteres, 5 minutos, uma vez; aprovação assinada pela chave do telemóvel-chave. Retirar acesso: o aparelho apaga o que tinha guardado. Telemóvel perdido: outro aparelho aprovado assume com a palavra-passe de eliminação (fase 6: código de recuperação). No Drive: `Portal/aparelhos/`. |
+| Remover uma app | "Apagar só os dados deste aparelho" (2.0): o programa fica, os dados continuam no Drive. "Apagar a app deste aparelho": programa e dados, só aqui. "Eliminar de vez" (1.9): pede o nome da app e a palavra-passe de eliminação (no Drive só o "resumo"); a pasta vai para o lixo do Drive (30 dias); os outros aparelhos perguntam se a apagam. Desde a 2.2, noutro aparelho é um pedido que o telemóvel-chave aprova. |
 | Versão de cada app | Cada aparelho escolhe a versão ativa de cada app (normalmente a mais recente). |
 | Versão do Portal | Uma só (a do GitHub). Para voltar atrás, envia-se outra vez a versão antiga para o GitHub. Não se escolhe a versão do Portal. As versões antigas ficam arquivadas na secção Documentação (fase 2). |
 | Documentação (feito na 1.5–1.6) | Secção no Portal, atrás do PIN, guardada no Drive (`Portal/documentacao/`): Portal (versões), Guias, Regras, Decisões. Juntar ficheiros e pastas, mudar o nome, apagar (vai para o lixo do Drive, 30 dias). As 4 pastas principais não se apagam. Na pasta Guias, as pastas que juntas ficam como estão; o Portal mantém a pasta "Guias - últimas versões" com uma cópia (feita no próprio Drive) da versão mais recente de cada guia "N - Título (vX).pdf" (1.8). Arquivo automático: cada versão nova do Portal guarda-se sozinha em Portal (versões). |
@@ -179,6 +183,8 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 | `js/dados.js` | envia os dados das apps para o Drive |
 | `js/sinc.js` | recebe do Drive os dados mudados noutros aparelhos (fase 3) |
 | `js/loja.js` | apps que estão no Drive: transferir, versões, eliminar de vez (fase 4) |
+| `js/aparelhos.js` | chave de cada aparelho, telemóvel-chave, aprovar e retirar acesso (fase 5) |
 | `versao.json` | a versão publicada (o Portal compara-se com ela para saber se está desatualizado) |
 | `js/armazem.js` | base de dados local (IndexedDB) |
 | `vendor/jszip.min.js` | abrir ficheiros .zip |
+| `vendor/qrcode.js` | desenhar o QR do pedido de aprovação (biblioteca livre, licença MIT) |

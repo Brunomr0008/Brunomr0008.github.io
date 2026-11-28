@@ -6,13 +6,15 @@ import * as Apps from './apps.js';
 import * as Dados from './dados.js';
 import * as Sinc from './sinc.js';
 import * as Loja from './loja.js';
+import * as Aparelhos from './aparelhos.js';
 
-const VERSAO = '2.1';
-const VERSAO_PORTAL = 'Portal 2.1 · 28/11/2026';
+const VERSAO = '2.2';
+const VERSAO_PORTAL = 'Portal 2.2 · 28/11/2026';
 // Versão que cada ficheiro deve ter nesta versão do Portal (para detetar atualizações incompletas)
-const ESPERADO = { 'index.html': '2.1', 'css/portal.css': '2.1', 'js/main.js': '2.1', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '2.0', 'js/sinc.js': '1.9', 'js/loja.js': '2.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '2.1' };
+const ESPERADO = { 'index.html': '2.2', 'css/portal.css': '2.2', 'js/main.js': '2.2', 'js/aparelhos.js': '2.2', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '2.0', 'js/sinc.js': '1.9', 'js/loja.js': '2.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '2.2' };
 // Novidades: título em inglês (máx. 40 caracteres) e descrição em português
 const NOVIDADES = [
+  { v: '2.2', data: '28/11/2026', titulo: 'Phase 5: device approval', texto: 'Fase 5: telemóvel-chave. Em Definições → Aparelhos escolhes o telemóvel-chave; a partir daí, um aparelho novo só entra depois de aprovado nele: mostra um QR e um código de 6 caracteres (válido 5 minutos e só uma vez), e no telemóvel-chave lês o QR (ou escreves o código), confirmas e aprovas. Cada aparelho tem a sua chave (não sai do aparelho) e a aprovação é assinada. O telemóvel-chave também retira o acesso (o aparelho retirado apaga o que tinha guardado) e aprova os pedidos para eliminar uma app de vez feitos noutros aparelhos. Lista de aparelhos com o último acesso; mudar o nome; passar a chave a outro aparelho; telemóvel-chave perdido: outro aparelho assume com a palavra-passe de eliminação. Documentação: cada pasta mostra quanto ocupa.' },
   { v: '2.1', data: '28/11/2026', titulo: 'Lock closes windows, deletion password', texto: 'Ao bloquear, o Portal fecha todas as janelas que estiverem abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Os botões de Repor, Apagar e Eliminar parecem botões (com relevo). Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal".' },
   { v: '2.0', data: '28/11/2026', titulo: 'Transfer window, data-only delete',
     texto: 'Transferir uma app do Drive abre uma janela com a barra de progresso, a percentagem, a velocidade e o tempo que falta, com Pausar, Retomar e Cancelar. Podes fechar a janela e abrir outras apps: a transferência continua; tocar outra vez na app volta a abrir a janela (já não começa outra transferência). Nas Transferências aparece também o que está a chegar (↓), com barra: apps, dados e PDFs. Versão ativa: a lista lê na hora as versões que estão no Drive. Novo "Apagar só os dados deste aparelho" (o programa fica; os dados continuam no Drive). "Repor este aparelho" passa a pedir a palavra-passe de eliminação. "Este aparelho" mostra onde está o espaço (Portal, bibliotecas, programas, dados e espaço que o browser ainda não libertou). Corrigida a barra dos envios presa a meio (50%) depois de enviar um registo; a preparação dos ficheiros antigos para os outros aparelhos mostra o progresso. As Definições ocupam a largura toda do ecrã.' },
@@ -140,6 +142,7 @@ async function versoesFicheiros() {
     'js/dados.js': Dados.V || '?',
     'js/sinc.js': Sinc.V || '?',
     'js/loja.js': Loja.V || '?',
+    'js/aparelhos.js': Aparelhos.V || '?',
     'js/gavetabd.js': self.GavetaBD?.V || '?',
     'js/gaveta.js': await versaoDoTexto('/js/gaveta.js'),
     'sw.js': await versaoSW(),
@@ -203,6 +206,10 @@ async function arrancar() {
   let aparelho = await A.conf.get('aparelho');
   if (!aparelho) { aparelho = { id: crypto.randomUUID(), criadoEm: Date.now() }; await A.conf.set('aparelho', aparelho); }
   E.aparelho = aparelho.id;
+  try { E.ident = await Aparelhos.identidade(); } catch (e) { E.ident = null; registar('erro', 'Não consegui criar a chave deste aparelho: ' + e.message); }
+  E.desc = Aparelhos.descrever(instalado());
+  const la = location.hash.match(/^#aprovar=([^.]+)\.([A-Za-z0-9]{6})$/);
+  if (la) { E.linkAprovar = { id: decodeURIComponent(la[1]), codigo: la[2].toUpperCase() }; history.replaceState(null, '', '/'); }
   E.bloquearMin = (await A.conf.get('bloquearMin')) ?? 5;
   E.raiz = (await A.conf.get('driveRaiz')) || null;
   E.email = (await A.conf.get('email')) || null;
@@ -211,7 +218,11 @@ async function arrancar() {
   if (tk && tk.exp > Date.now()) Drive.definirToken(tk.t, tk.exp);
   if (CFG.googleClientId) Drive.prepararGIS().catch(() => {});
   migrarErrosAntigos().catch(() => {});
-  if (!(await Cofre.existe())) return configInicial();
+  if (!(await Cofre.existe())) {
+    let ret = false; try { ret = sessionStorage.getItem('portal:retirado') === '1'; sessionStorage.removeItem('portal:retirado'); } catch (e) {}
+    if (ret) { $('#ecra-pedido').hidden = false; $('#pd-pedir').hidden = true; $('#pd-retirado').hidden = false; }
+    return configInicial();
+  }
   await mostrarBloqueio();
 }
 
@@ -388,7 +399,7 @@ function configInicial() {
     $('#txt-pronto').textContent = `Bem-vindo ao Portal${E.email ? ', ' + E.email : ''}! Está tudo pronto neste aparelho.`;
     passo('pronto');
   };
-  $('#btn-config-fim').onclick = () => { navigator.storage?.persist?.(); entrarNoInicio(); };
+  $('#btn-config-fim').onclick = () => { navigator.storage?.persist?.(); depoisDeEntrar(); };
 }
 
 // Mantém o PIN deste aparelho igual ao do Drive (seguranca.json). Muda-se num aparelho → os outros apanham a mudança.
@@ -516,7 +527,7 @@ function desbloquear() {
   verificarSeNecessario(15000);
   // pede ao browser para não apagar os dados das apps quando precisar de espaço
   try { navigator.storage?.persist?.().catch(() => {}); } catch (e) {}
-  prepararDados().finally(() => { if (!E.appAberta && $('#ecra-inicio').hidden) entrarNoInicio(); });
+  prepararDados().finally(() => depoisDeEntrar());
 }
 // No browser (sem instalar) os dados não ficam guardados: em cada sessão vêm do Drive (o que ainda não foi enviado fica)
 async function prepararDados() {
@@ -539,6 +550,355 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ================= início ================= */
+/* ================= fase 5: aparelhos aprovados pelo telemóvel-chave ================= */
+const bloqueadoAparelho = () => E.aprovacao === 'pendente' || E.aprovacao === 'recusado' || E.aprovacao === 'retirado';
+// Depois do PIN (ou da primeira configuração): confirma que este aparelho pode entrar, e só depois abre o início
+async function depoisDeEntrar() {
+  await verificarAparelho();
+  if (bloqueadoAparelho()) return;
+  if (!E.appAberta && $('#ecra-inicio').hidden) await entrarNoInicio();
+  if (E.linkAprovar) { const l = E.linkAprovar; E.linkAprovar = null; abrirAprovar(l); }
+}
+// Este aparelho pode entrar? Sem telemóvel-chave, sim (fase 4). Com ele, só se estiver aprovado (assinado pelo telemóvel-chave).
+async function verificarAparelho() {
+  E.aparelhoVistoEm = Date.now();
+  const cache = await A.conf.get('aprovacao');
+  if (!E.online || !Drive.temToken() || !E.raiz || !E.ident) {
+    // sem Drive: vale o que se sabia da última vez (um aparelho novo nunca chega aqui sem internet)
+    E.aprovacao = cache?.estado || 'livre';
+    if (bloqueadoAparelho()) mostrarPedido();
+    return;
+  }
+  try {
+    const raiz = await garantirRaiz();
+    if (!E.registadoEm || Date.now() - E.registadoEm > 30 * 60000) { await Aparelhos.registarEste(raiz, { id: E.aparelho, ident: E.ident, desc: E.desc }); E.registadoEm = Date.now(); }
+    let r = await Aparelhos.estadoDeste(raiz, { id: E.aparelho, ident: E.ident });
+    if (r.souChave && r.chave.aAssumir) {
+      // o outro aparelho passou-me a chave: assino outra vez os aparelhos aprovados
+      await Aparelhos.tornarChave(raiz, { id: E.aparelho, ident: E.ident, desc: E.desc });
+      registar('aviso', 'Este aparelho passou a ser o telemóvel-chave.');
+      aviso('Este aparelho passou a ser o telemóvel-chave.', { ms: 9000, registo: false });
+      r = await Aparelhos.estadoDeste(raiz, { id: E.aparelho, ident: E.ident });
+    }
+    E.chave = r.chave; E.souChave = !!r.souChave; E.estadoAparelho = r;
+    const antes = E.aprovacao;
+    E.aprovacao = r.estado;
+    await A.conf.set('aprovacao', { estado: r.estado, em: Date.now() });
+    if (r.estado === 'retirado') return aparelhoRetirado();
+    if (r.estado === 'pendente' || r.estado === 'recusado') return mostrarPedido(r);
+    if (!$('#ecra-pedido').hidden) {
+      esconderPedido();
+      registar('info', 'Este aparelho foi aprovado pelo telemóvel-chave.');
+      aviso('Aparelho aprovado pelo telemóvel-chave. Bem-vindo!', { ms: 7000, registo: false });
+      if (antes && antes !== 'aprovado' && $('#ecra-inicio').hidden) entrarNoInicio();
+    }
+  } catch (e) {
+    if (e.code === 'sem_token' || e.code === 'rede') { E.aprovacao = cache?.estado || 'livre'; if (bloqueadoAparelho()) mostrarPedido(); return; }
+    registar('erro', 'Não consegui confirmar a aprovação deste aparelho: ' + e.message);
+    E.aprovacao = cache?.estado || 'livre';
+  }
+}
+let P = null, tPedido = null;
+async function mostrarPedido(r) {
+  const ecr = $('#ecra-pedido');
+  if (ecr.hidden) registar('aviso', 'Este aparelho ainda não está aprovado pelo telemóvel-chave.');
+  ecr.hidden = false; $('#pd-pedir').hidden = false; $('#pd-retirado').hidden = true;
+  $('#ecra-inicio').inert = true; $('#moldura').inert = true;
+  $('#pd-aparelho').textContent = `Este aparelho: ${E.desc.nomeSugerido} · impressão ${E.ident?.impressao || '?'}`;
+  const recusado = r?.estado === 'recusado' && P && r.est?.nonce === P.nonce;
+  $('#pd-erro').textContent = recusado ? 'O telemóvel-chave recusou este pedido. Se foi engano, pede um código novo.' : '';
+  if (!E.online || !Drive.temToken()) {
+    $('#pd-erro').textContent = !E.online ? 'Sem internet: para pedir aprovação é preciso internet.' : 'O acesso ao Google expirou: liga outra vez para pedir aprovação.';
+    if (E.online) aviso('Para pedir a aprovação, liga ao Drive.', { erro: true, acao: { texto: 'Ligar', fn: async () => { if (await ligarGoogle()) verificarAparelho(); } } });
+    return;
+  }
+  if (!P || (Date.now() > P.expira && !P.expirouVisto)) { if (!P) await novoPedidoAprov(); }
+  desenharPedido();
+  clearInterval(tPedido);
+  let n = 0;
+  tPedido = setInterval(async () => {
+    desenharPedido();
+    if (++n % 4 || !E.online || !Drive.temToken()) return;    // de 4 em 4 segundos, vê se já foi aprovado
+    try {
+      const x = await Aparelhos.estadoDeste(await garantirRaiz(), { id: E.aparelho, ident: E.ident });
+      if (x.estado === 'aprovado' || x.estado === 'livre' || x.estado === 'retirado') { clearInterval(tPedido); verificarAparelho(); }
+      else if (x.estado === 'recusado' && P && x.est?.nonce === P.nonce) $('#pd-erro').textContent = 'O telemóvel-chave recusou este pedido. Se foi engano, pede um código novo.';
+    } catch (e) {}
+  }, 1000);
+}
+async function novoPedidoAprov() {
+  try {
+    $('#pd-erro').textContent = '';
+    P = await Aparelhos.novoPedido(await garantirRaiz(), { id: E.aparelho, ident: E.ident, desc: E.desc });
+    registar('info', 'Pedido de aprovação novo (código válido 5 minutos).');
+    $('#pd-qr').innerHTML = Aparelhos.qrSVG(Aparelhos.textoQR(E.aparelho, P.codigo));
+    $('#pd-codigo').textContent = P.codigo.slice(0, 3) + ' ' + P.codigo.slice(3);
+  } catch (e) { $('#pd-erro').textContent = 'Não consegui pedir a aprovação: ' + e.message; tratarErroDrive(e); }
+}
+function desenharPedido() {
+  if (!P) return;
+  const falta = P.expira - Date.now();
+  if (falta <= 0) {
+    $('#pd-validade').textContent = 'Este código expirou. Toca em "Código novo".';
+    $('#pd-qr').style.opacity = .15; $('#pd-codigo').style.opacity = .3;
+  } else {
+    const s = Math.ceil(falta / 1000);
+    $('#pd-validade').textContent = `Válido durante ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · só serve uma vez`;
+    $('#pd-qr').style.opacity = 1; $('#pd-codigo').style.opacity = 1;
+  }
+}
+function esconderPedido() {
+  clearInterval(tPedido);
+  $('#ecra-pedido').hidden = true;
+  $('#ecra-inicio').inert = false; $('#moldura').inert = false;
+  P = null;
+}
+$('#pd-novo').onclick = async () => { await novoPedidoAprov(); desenharPedido(); };
+$('#pd-recomecar').onclick = () => { $('#ecra-pedido').hidden = true; $('#pd-retirado').hidden = true; $('#pd-pedir').hidden = false; };
+async function aparelhoRetirado() {
+  clearInterval(tPedido);
+  registar('aviso', 'O telemóvel-chave retirou o acesso a este aparelho: o que o Portal tinha guardado aqui foi apagado.');
+  if (E.transfApp?.aCorrer) { E.transfApp.pedido = 'cancelar'; E.transfApp.controlo?.abort(); }
+  E.transfApp = null; E.pendentes = 0;
+  if (E.appAberta) fecharApp();
+  for (const d of $$('dialog[open]')) { try { d.close(); } catch (e) {} }
+  await reporTudo();
+  // recomeça do zero (nada do que estava a correr continua); o aviso aparece por cima da configuração inicial
+  try { sessionStorage.setItem('portal:retirado', '1'); } catch (e) {}
+  location.replace('/');
+}
+
+// --- Definições → Aparelhos
+let APS = null;
+async function desenharAparelhos() {
+  const info = $('#ap-info'), ul = $('#ap-lista');
+  $('#ap-nome-form').hidden = true; $('#ap-passar-form').hidden = true;
+  if (!E.online || !Drive.temToken()) { info.textContent = 'Para ver os aparelhos é preciso internet e ligar ao Drive.'; ul.textContent = ''; for (const b of ['#ap-aprovar', '#ap-tornar', '#ap-passar']) $(b).hidden = true; return; }
+  info.textContent = 'A ler os aparelhos no Drive…';
+  try {
+    const raiz = await garantirRaiz();
+    await Aparelhos.registarEste(raiz, { id: E.aparelho, ident: E.ident, desc: E.desc }); E.registadoEm = Date.now();
+    APS = await Aparelhos.listar(raiz);
+  } catch (e) { info.textContent = 'Não consegui ler os aparelhos: ' + e.message; tratarErroDrive(e); return; }
+  const chave = APS.chave, eu = APS.aparelhos.find(a => a.id === E.aparelho);
+  E.chave = chave; E.souChave = !!chave && chave.aparelho === E.aparelho;
+  info.innerHTML = !chave
+    ? 'Ainda não há <b>telemóvel-chave</b>: qualquer aparelho com a tua conta Google e o PIN entra. No teu telemóvel, toca em "Tornar este aparelho o telemóvel-chave". A partir daí, um aparelho novo só entra depois de aprovado nele.'
+    : E.souChave ? '<b>Este aparelho é o telemóvel-chave</b>: aprova aparelhos novos, retira o acesso e aprova os pedidos para eliminar apps de vez.'
+    : `O telemóvel-chave é <b>${(chave.nome || '').replace(/[<>&]/g, '')}</b>. Só ele aprova aparelhos novos e retira o acesso.`;
+  $('#ap-aprovar').hidden = !E.souChave;
+  $('#ap-passar').hidden = !E.souChave;
+  $('#ap-tornar').hidden = E.souChave;
+  $('#ap-tornar').textContent = chave ? 'O telemóvel-chave perdeu-se? Tornar este o telemóvel-chave…' : 'Tornar este aparelho o telemóvel-chave…';
+  ul.textContent = '';
+  const NOMES = { aprovado: ['Aprovado', 'ok'], livre: ['Entra (ainda sem telemóvel-chave)', ''], pendente: ['À espera de aprovação', 'pend'], recusado: ['Recusado', 'ret'], retirado: ['Acesso retirado', 'ret'] };
+  for (const a of APS.aparelhos) {
+    const li = document.createElement('li');
+    const sp = document.createElement('span');
+    const nome = document.createElement('b'); nome.textContent = a.nome || a.id.slice(0, 8);
+    sp.appendChild(nome);
+    const et = (t, c) => { const e = document.createElement('span'); e.className = 'etq ' + c; e.textContent = t; sp.appendChild(e); };
+    if (a.id === E.aparelho) et('este aparelho', '');
+    if (a.eChave) et('🔑 telemóvel-chave', 'chave');
+    const [tx, cl] = NOMES[a.estado] || [a.estado, ''];
+    if (!a.eChave) et(tx, cl);
+    const sm = document.createElement('small');
+    sm.textContent = `${a.tipo || ''} · ${a.so || ''} · ${a.browser || ''}${a.instalado ? ' (instalado)' : ' (browser)'} · último acesso ${a.ultimoAcesso ? dataHora(Date.parse(a.ultimoAcesso)).slice(0, 16) : '—'} · impressão ${a.impressao || '?'}`;
+    sp.appendChild(sm);
+    li.appendChild(sp);
+    if (E.souChave && a.id !== E.aparelho) {
+      const bt = document.createElement('div'); bt.className = 'linha-btns';
+      if (a.estado === 'aprovado') {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn pequeno perigo'; b.textContent = 'Retirar acesso';
+        b.onclick = () => retirarAparelho(a); bt.appendChild(b);
+      } else if (a.estado === 'pendente' && a.pedido && Date.now() < a.pedido.expira) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn pequeno'; b.textContent = 'Aprovar (com o código)…';
+        b.onclick = () => abrirAprovar({ id: a.id }); bt.appendChild(b);
+      }
+      li.appendChild(bt);
+    }
+    ul.appendChild(li);
+  }
+  if (eu) $('#ap-nome-in').value = eu.nome || '';
+  const sel = $('#ap-passar-sel'); sel.textContent = '';
+  for (const a of APS.aparelhos.filter(a => a.id !== E.aparelho && a.estado === 'aprovado')) { const o = document.createElement('option'); o.value = a.id; o.textContent = a.nome; sel.appendChild(o); }
+}
+$('#ap-nome').onclick = () => { const f = $('#ap-nome-form'); f.hidden = !f.hidden; if (!f.hidden) $('#ap-nome-in').focus(); };
+$('#ap-nome-ok').onclick = async () => {
+  const nome = $('#ap-nome-in').value.trim(); if (!nome) return;
+  try { await Aparelhos.registarEste(await garantirRaiz(), { id: E.aparelho, ident: E.ident, desc: E.desc, nome }); registar('info', `Nome deste aparelho: "${nome}".`); aviso('Guardado.', { registo: false }); desenharAparelhos(); }
+  catch (e) { tratarErroDrive(e); }
+};
+$('#ap-passar').onclick = () => { const f = $('#ap-passar-form'); f.hidden = !f.hidden; if (!f.hidden && !$('#ap-passar-sel').options.length) { f.hidden = true; aviso('Não há outro aparelho aprovado para receber a chave.', { erro: true }); } };
+$('#ap-passar-ok').onclick = async () => {
+  const alvo = APS?.aparelhos.find(a => a.id === $('#ap-passar-sel').value); if (!alvo) return;
+  if (!(await confirmar(`Passar a chave para “${alvo.nome}”?`, 'Esse aparelho passa a ser o telemóvel-chave quando abrir o Portal. Este continua aprovado, mas deixa de poder aprovar e retirar aparelhos.', { sim: 'Passar a chave' }))) return;
+  try {
+    const eu = APS.aparelhos.find(a => a.id === E.aparelho);
+    await Aparelhos.passarChave(await garantirRaiz(), alvo, { eu: E.aparelho, ident: E.ident, nome: eu?.nome || E.desc.nomeSugerido });
+    registar('aviso', `A chave foi passada para "${alvo.nome}".`); aviso('Chave passada. O outro aparelho assume-a quando abrir o Portal.', { ms: 8000, registo: false });
+    desenharAparelhos();
+  } catch (e) { tratarErroDrive(e); }
+};
+async function retirarAparelho(a) {
+  if (!(await confirmar(`Retirar o acesso a “${a.nome}”?`, 'Esse aparelho deixa de entrar no Portal e apaga o que lá tinha guardado (o Google Drive fica como está). Para voltar a entrar, tem de pedir aprovação outra vez.', { sim: 'Retirar acesso', perigo: true }))) return;
+  try {
+    await Aparelhos.retirar(await garantirRaiz(), a, { eu: E.aparelho, ident: E.ident });
+    registar('aviso', `Acesso retirado a "${a.nome}".`); aviso(`Acesso retirado a “${a.nome}”.`, { registo: false });
+    desenharAparelhos();
+  } catch (e) { tratarErroDrive(e); }
+}
+// Tornar este aparelho o telemóvel-chave (primeira vez, ou quando o antigo se perdeu): pede a palavra-passe de eliminação
+let tcCod = null, tcAntiga = null;
+$('#ap-tornar').onclick = async () => {
+  if (!E.online || !Drive.temToken()) return aviso('É preciso internet e ligar ao Drive.', { erro: true });
+  let r; try { r = await lerCodigoEliminacao(); } catch (e) { return tratarErroDrive(e); }
+  if (!r.c) return aviso('Primeiro cria a palavra-passe de eliminação: Definições → Segurança.', { erro: true, ms: 8000 });
+  tcCod = r.c; tcAntiga = APS?.chave || null;
+  $('#tc-titulo').textContent = tcAntiga ? 'O telemóvel-chave perdeu-se?' : 'Tornar este aparelho o telemóvel-chave';
+  $('#tc-texto').innerHTML = (tcAntiga
+    ? `<p>Este aparelho passa a ser o telemóvel-chave no lugar de <b>${(tcAntiga.nome || '').replace(/[<>&]/g, '')}</b>, que <b>perde o acesso</b>.</p><p>Usa isto só se o telemóvel-chave se perdeu ou avariou. Se ainda o tens, usa nele "Passar a chave para outro aparelho".</p>`
+    : '<p>A partir de agora, um aparelho novo só entra no Portal depois de aprovado <b>neste</b> aparelho (com o QR ou o código).</p>')
+    + (E.desc.tipo !== 'Telemóvel' ? '<p><b>Atenção:</b> este aparelho não parece um telemóvel. O telemóvel-chave deve ser o aparelho que trazes sempre contigo.</p>' : '');
+  const ul = $('#tc-lista'); ul.textContent = '';
+  const outros = (APS?.aparelhos || []).filter(a => a.id !== E.aparelho && a.estado !== 'retirado' && !(tcAntiga && a.id === tcAntiga.aparelho));
+  $('#tc-rot-lista').hidden = !outros.length;
+  for (const a of outros) {
+    const li = document.createElement('li'); const lb = document.createElement('label'); lb.className = 'check';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = a.id; cb.checked = a.estado === 'aprovado' || a.estado === 'livre';
+    const t = document.createElement('span'); t.textContent = `${a.nome} · último acesso ${a.ultimoAcesso ? dataHora(Date.parse(a.ultimoAcesso)).slice(0, 16) : '—'}`;
+    lb.append(cb, t); li.appendChild(lb); ul.appendChild(li);
+  }
+  $('#tc-p').value = ''; $('#erro-tornar').textContent = '';
+  $('#dlg-tornar').showModal(); $('#tc-p').focus();
+};
+$('#tc-cancelar').onclick = () => $('#dlg-tornar').close();
+$('#form-tornar').onsubmit = async ev => {
+  ev.preventDefault();
+  const erro = t => { $('#erro-tornar').textContent = t; };
+  if (Date.now() < elEsperaAte) return erro(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
+  erro('A verificar…');
+  if (!(await Loja.verificarCom(tcCod, $('#tc-p').value))) {
+    $('#tc-p').value = '';
+    registar('aviso', 'Palavra-passe de eliminação errada (telemóvel-chave).');
+    if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return erro('Errada. Demasiadas tentativas: espera 1 minuto.'); }
+    return erro('Errada.');
+  }
+  elTentativas = 0;
+  const manter = $$('#tc-lista input:checked').map(i => i.value);
+  $('#tc-ok').disabled = true;
+  try {
+    erro('A guardar…');
+    const eu = APS?.aparelhos.find(a => a.id === E.aparelho);
+    await Aparelhos.tornarChave(await garantirRaiz(), { id: E.aparelho, ident: E.ident, desc: E.desc, nome: eu?.nome, manter, retirarAntigo: !!tcAntiga });
+    registar('aviso', tcAntiga ? `Este aparelho passou a ser o telemóvel-chave (o anterior, "${tcAntiga.nome}", perdeu o acesso).` : 'Este aparelho passou a ser o telemóvel-chave.');
+    E.souChave = true;
+    $('#dlg-tornar').close();
+    aviso('Este aparelho é agora o telemóvel-chave.', { ms: 7000, registo: false });
+    desenharAparelhos();
+  } catch (e) { erro('Não foi possível: ' + e.message); tratarErroDrive(e); }
+  finally { $('#tc-ok').disabled = false; }
+};
+// Aprovar um aparelho (QR ou código) — só no telemóvel-chave
+let apv = { alvo: null, codigo: null, stream: null, idQR: null };
+function abrirAprovar({ id = null, codigo = null } = {}) {
+  if (!E.souChave) { aviso('Só o telemóvel-chave aprova aparelhos. Abre este QR no telemóvel-chave.', { erro: true, ms: 8000 }); return; }
+  apv = { alvo: null, codigo: null, stream: null, idQR: id };
+  $('#apv-passo1').hidden = false; $('#apv-passo2').hidden = true;
+  $('#erro-aprovar').textContent = ''; $('#erro-aprovar2').textContent = '';
+  $('#apv-codigo').value = codigo || '';
+  $('#apv-ler').hidden = !('BarcodeDetector' in window);
+  $('#apv-dica').hidden = 'BarcodeDetector' in window;
+  $('#apv-camara').hidden = true;
+  if (!$('#dlg-aprovar').open) $('#dlg-aprovar').showModal();
+  if (codigo) verPedidoAprov(); else $('#apv-codigo').focus();
+}
+$('#ap-aprovar').onclick = () => abrirAprovar();
+function pararCamara() { apv.stream?.getTracks().forEach(t => t.stop()); apv.stream = null; $('#apv-camara').hidden = true; }
+$('#dlg-aprovar').addEventListener('close', pararCamara);
+$('#apv-cancelar').onclick = () => $('#dlg-aprovar').close();
+$('#apv-ler').onclick = async () => {
+  try {
+    const det = new BarcodeDetector({ formats: ['qr_code'] });
+    apv.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = $('#apv-video'); v.srcObject = apv.stream; await v.play(); $('#apv-camara').hidden = false;
+    const ler = async () => {
+      if (!apv.stream) return;
+      try {
+        const r = await det.detect(v);
+        const m = r.map(x => x.rawValue).join(' ').match(/#aprovar=([^.\s]+)\.([A-Za-z0-9]{6})/);
+        if (m) { apv.idQR = decodeURIComponent(m[1]); $('#apv-codigo').value = m[2].toUpperCase(); pararCamara(); return verPedidoAprov(); }
+      } catch (e) {}
+      setTimeout(ler, 300);
+    };
+    ler();
+  } catch (e) { $('#erro-aprovar').textContent = 'Não consegui usar a câmara (' + e.message + '). Escreve o código.'; pararCamara(); }
+};
+$('#form-aprovar').onsubmit = ev => { ev.preventDefault(); verPedidoAprov(); };
+async function verPedidoAprov() {
+  const err = $('#erro-aprovar');
+  err.textContent = 'A procurar o pedido…';
+  try {
+    const r = await Aparelhos.procurarPedido(await garantirRaiz(), $('#apv-codigo').value, apv.idQR);
+    if (r.erro) { err.textContent = r.erro; registar('aviso', 'Aprovação recusada: ' + r.erro); return; }
+    err.textContent = '';
+    apv.alvo = r.aparelho; apv.codigo = $('#apv-codigo').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const a = r.aparelho;
+    $('#apv-info').innerHTML = '';
+    const linhas = [['Aparelho', a.nome], ['Tipo', `${a.tipo} · ${a.so} · ${a.browser}${a.instalado ? ' (instalado)' : ' (browser)'}`], ['Pedido às', new Date(a.pedido.criadoEm).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })], ['Expira em', Math.max(0, Math.ceil((a.pedido.expira - Date.now()) / 60000)) + ' min']];
+    for (const [k, v] of linhas) { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = k + ': '; p.append(b, document.createTextNode(v)); $('#apv-info').appendChild(p); }
+    $('#apv-cod-conf').textContent = apv.codigo.slice(0, 3) + ' ' + apv.codigo.slice(3);
+    $('#apv-imp').textContent = a.impressao;
+    $('#apv-passo1').hidden = true; $('#apv-passo2').hidden = false;
+  } catch (e) { err.textContent = 'Não foi possível: ' + e.message; tratarErroDrive(e); }
+}
+$('#apv-ok').onclick = async () => {
+  const a = apv.alvo; if (!a) return;
+  $('#apv-ok').disabled = true;
+  try {
+    // volta a confirmar o pedido mesmo antes de aprovar (pode ter expirado entretanto)
+    const r = await Aparelhos.procurarPedido(await garantirRaiz(), apv.codigo, a.id);
+    if (r.erro) { $('#erro-aprovar2').textContent = r.erro; return; }
+    await Aparelhos.aprovar(await garantirRaiz(), r.aparelho, { eu: E.aparelho, ident: E.ident });
+    registar('info', `Aparelho aprovado: "${a.nome}".`);
+    $('#dlg-aprovar').close();
+    aviso(`“${a.nome}” aprovado. Entra dentro de segundos.`, { ms: 7000, registo: false });
+    if ($('#dlg-def').open && E.secAtual === 'aparelhos') desenharAparelhos();
+  } catch (e) { $('#erro-aprovar2').textContent = 'Não foi possível: ' + e.message; tratarErroDrive(e); }
+  finally { $('#apv-ok').disabled = false; }
+};
+$('#apv-recusar').onclick = async () => {
+  const a = apv.alvo; if (!a) return;
+  try { await Aparelhos.recusar(await garantirRaiz(), a, { eu: E.aparelho, ident: E.ident }); registar('aviso', `Pedido de "${a.nome}" recusado.`); } catch (e) { tratarErroDrive(e); }
+  $('#dlg-aprovar').close();
+  if ($('#dlg-def').open && E.secAtual === 'aparelhos') desenharAparelhos();
+};
+// No telemóvel-chave: pedidos de outros aparelhos (eliminar uma app de vez)
+let aVerPedidos = false;
+async function verPedidosChave() {
+  if (!E.souChave || aVerPedidos || Date.now() - (E.pedidosVistosEm || 0) < 60000) return;
+  aVerPedidos = true; E.pedidosVistosEm = Date.now();
+  try {
+    const raiz = await garantirRaiz();
+    for (const p of await Aparelhos.pedidosPendentes(raiz)) {
+      if (p.tipo !== 'eliminar' || E.perguntados.has('pedido:' + p.ficheiro)) continue;
+      E.perguntados.add('pedido:' + p.ficheiro);
+      const ok = await confirmar(`Eliminar de vez “${p.nome}”?`, `O aparelho “${p.porNome || p.por}” pediu para eliminar esta app de vez: de todos os aparelhos e do Drive (fica 30 dias no lixo do Drive).`, { sim: 'Eliminar de vez', nao: 'Recusar', perigo: true });
+      if (ok) {
+        const noDrive = await Loja.eliminarDoDrive(raiz, p.app);
+        const local = E.apps.find(a => a.id === p.app);
+        if (local) await apagarLocal(local, 'eliminada de vez (pedido aprovado no telemóvel-chave)');
+        E.loja = E.loja.filter(x => x.id !== p.app);
+        registar('aviso', `App "${p.nome}" eliminada de vez, a pedido de "${p.porNome || p.por}"${noDrive ? ' (lixo do Drive, 30 dias)' : ''}.`);
+        historicoTransf({ dir: 'up', o: `${p.nome}: eliminada de vez (pedido de ${p.porNome || p.por})`, bytes: 0, ms: 0, ok: true });
+        await atualizarApps();
+      } else registar('info', `Pedido para eliminar "${p.nome}" recusado.`);
+      await Aparelhos.fecharPedido(p.ficheiro);
+    }
+  } catch (e) { if (e.code !== 'sem_token' && e.code !== 'rede') registar('aviso', 'Não consegui ver os pedidos: ' + e.message); }
+  finally { aVerPedidos = false; }
+}
+
 async function entrarNoInicio() {
   E.desbloqueado = true;
   mostrar('ecra-inicio');
@@ -895,6 +1255,10 @@ async function processarFila(manual = false) {
     if (!E.online || !Drive.temToken() || !CFG.googleClientId) return;
     // antes de enviar, confirma que este Portal é a versão mais recente (nada vai para o Drive com uma versão antiga)
     if (await verificarSeNecessario(15000)) return;
+    // fase 5: um aparelho não aprovado não recebe nem envia nada; de 2 em 2 minutos confirma que continua aprovado
+    if (Date.now() - (E.aparelhoVistoEm || 0) > 120000) await verificarAparelho();
+    if (bloqueadoAparelho()) return;
+    verPedidosChave();
     let enviadas = 0, falhou = false;
     // 1.º receber o que mudou noutros aparelhos (assim os conflitos resolvem-se antes de enviar)
     { const r = await receberDados(); if (r === false) falhou = true; else if (r) mudou = true; }
@@ -1422,8 +1786,10 @@ $('#m-eliminar').onclick = async () => {
   try { cod = (await lerCodigoEliminacao()).c; } catch (e) { tratarErroDrive(e); return; }
   elModo = 'app'; elCod = cod; elCriar = !cod;
   $('#dlg-eliminar').dataset.app = app.id;
-  prepararDlgEliminar({ titulo: `Eliminar “${app.nome}” de vez`, rotulo: `Escreve o nome da app para confirmar: ${app.nome}`, botao: 'Eliminar de vez',
-    texto: '<p><b>Isto apaga a app de todos os aparelhos.</b> O programa, todas as versões e todos os dados (registos e PDFs) vão para o lixo do Google Drive.</p><p>Podes recuperá-los no Drive durante 30 dias; depois desaparecem para sempre. Os outros aparelhos perguntam se a apagam quando sincronizarem.</p>' });
+  const pedido = E.chave && !E.souChave;
+  prepararDlgEliminar({ titulo: `Eliminar “${app.nome}” de vez`, rotulo: `Escreve o nome da app para confirmar: ${app.nome}`, botao: pedido ? 'Pedir ao telemóvel-chave' : 'Eliminar de vez',
+    texto: '<p><b>Isto apaga a app de todos os aparelhos.</b> O programa, todas as versões e todos os dados (registos e PDFs) vão para o lixo do Google Drive.</p><p>Podes recuperá-los no Drive durante 30 dias; depois desaparecem para sempre. Os outros aparelhos perguntam se a apagam quando sincronizarem.</p>'
+      + (pedido ? `<p><b>Este aparelho não é o telemóvel-chave:</b> o pedido vai para “${(E.chave.nome || '').replace(/[<>&]/g, '')}”, e a app só é eliminada quando o aprovares lá.</p>` : '') });
 };
 // Repor este aparelho: também pede a palavra-passe de eliminação (2.0)
 async function pedirRepor(doPin = false) {
@@ -1474,8 +1840,18 @@ $('#form-eliminar').onsubmit = async ev => {
       location.replace('/');
       return;
     }
-    erro('A eliminar…');
     const raiz = await garantirRaiz();
+    if (E.chave && !E.souChave) {
+      // fase 5: noutro aparelho, eliminar de vez é um pedido que o telemóvel-chave aprova
+      erro('A enviar o pedido…');
+      const eu = APS?.aparelhos.find(a => a.id === E.aparelho);
+      await Aparelhos.pedirEliminar(raiz, { app: app.id, nome: app.nome, eu: E.aparelho, nomeAparelho: eu?.nome || E.desc.nomeSugerido });
+      registar('info', `Pedido para eliminar de vez "${app.nome}" enviado ao telemóvel-chave.`);
+      $('#dlg-eliminar').close();
+      aviso(`Pedido enviado ao telemóvel-chave (${E.chave.nome}). “${app.nome}” é eliminada quando o aprovares lá.`, { ms: 9000, registo: false });
+      return;
+    }
+    erro('A eliminar…');
     const noDrive = await Loja.eliminarDoDrive(raiz, app.id);
     await apagarLocal(app, 'eliminada de vez');
     E.loja = E.loja.filter(x => x.id !== app.id);
@@ -1706,7 +2082,7 @@ function irPara(sec) {
   E.secAtual = sec;
   $$('#def-nav button[data-sec]').forEach(b => b.classList.toggle('ativo', b.dataset.sec === sec));
   $$('.def-conteudo section').forEach(s => s.classList.toggle('ativo', s.dataset.sec === sec));
-  const f = { drive: desenharDrive, transf: () => { desenharTransf(); desenharHistTransf(); }, seguranca: desenharSeguranca, aspeto: () => aplicarTema(document.documentElement.dataset.tema), aparelho: desenharAparelho, historico: desenharHistorico, sobre: desenharSobre }[sec];
+  const f = { drive: desenharDrive, transf: () => { desenharTransf(); desenharHistTransf(); }, seguranca: desenharSeguranca, aspeto: () => aplicarTema(document.documentElement.dataset.tema), aparelhos: desenharAparelhos, aparelho: desenharAparelho, historico: desenharHistorico, sobre: desenharSobre }[sec];
   f && f();
 }
 function abrirDefinicoes(sec = 'drive') {
@@ -1968,7 +2344,23 @@ async function reporTudo() {
 /* ================= Documentação (no Drive, atrás do PIN) ================= */
 const PASTA = 'application/vnd.google-apps.folder';
 const DOCS_PASTAS = ['Portal (versões)', 'Guias', 'Regras', 'Decisões'];
-const D = { pilha: [], url: null };
+const D = { pilha: [], url: null, tamanhos: new Map() };
+// Quanto ocupa uma pasta da Documentação (com as subpastas). Guarda a conta durante 2 minutos.
+async function tamanhoPastaDocs(id) {
+  const c = D.tamanhos.get(id);
+  if (c && Date.now() - c.em < 120000) return c.p;
+  const p = (async () => {
+    let t = 0, n = 0;
+    const l = await Drive.listar(id);
+    const sub = await Promise.all(l.filter(f => f.mimeType === PASTA).map(f => tamanhoPastaDocs(f.id)));
+    for (const f of l) if (f.mimeType !== PASTA) { t += +f.size || 0; n++; }
+    for (const x of sub) { t += x.t; n += x.n; }
+    return { t, n };
+  })();
+  D.tamanhos.set(id, { p, em: Date.now() });
+  p.catch(() => D.tamanhos.delete(id));
+  return p;
+}
 function pedirPin(texto) {
   return new Promise(async res => {
     const dlg = $('#dlg-pin2');
@@ -2039,6 +2431,11 @@ async function desenharDocs() {
   l.sort((a, b) => (b.mimeType === PASTA) - (a.mimeType === PASTA) || a.name.localeCompare(b.name, 'pt', { numeric: true }));
   const np = l.filter(f => f.mimeType === PASTA).length;
   $('#docs-info').textContent = l.length ? `${np} pasta${np === 1 ? '' : 's'}, ${l.length - np} ficheiro${l.length - np === 1 ? '' : 's'}.` : 'Pasta vazia. Usa "+ Juntar ficheiros" ou "+ Juntar pasta".';
+  // quanto ocupa esta pasta, com tudo o que tem dentro (conta-se em segundo plano)
+  if (l.length) {
+    const tt = document.createElement('span'); tt.className = 'tam'; tt.textContent = ' A contar o espaço…'; $('#docs-info').appendChild(tt);
+    tamanhoPastaDocs(at.id).then(x => { if (atualDocs() === at) tt.textContent = ` Esta pasta ocupa ${tam(x.t)} no Drive (${x.n} ficheiro${x.n === 1 ? '' : 's'}, com as subpastas).`; }).catch(() => { tt.textContent = ''; });
+  }
   if (D.pilha.length === 2 && at.nome === DOCS_PASTAS[1]) {
     $('#docs-info').textContent += ` A pasta "${ULTIMAS}" tem sempre a versão mais recente de cada guia (o Portal procura em todas as pastas daqui).`;
     atualizarUltimasGuias(at.id).then(l => {
@@ -2053,6 +2450,10 @@ async function desenharDocs() {
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = f.name;
     b.append(ic, nm);
     if (f.mimeType !== PASTA && f.size) { const s = document.createElement('small'); s.textContent = tam(+f.size); b.appendChild(s); }
+    if (f.mimeType === PASTA) {
+      const s = document.createElement('small'); s.className = 'tam'; s.textContent = '…'; b.appendChild(s);
+      tamanhoPastaDocs(f.id).then(x => { s.textContent = `${tam(x.t)} · ${x.n} ficheiro${x.n === 1 ? '' : 's'}`; }).catch(() => { s.textContent = ''; });
+    }
     b.onclick = () => f.mimeType === PASTA ? (D.pilha.push({ id: f.id, nome: f.name }), desenharDocs()) : verDoc(f);
     li.appendChild(b);
     // as 4 pastas principais não se apagam nem mudam de nome
@@ -2066,6 +2467,9 @@ async function desenharDocs() {
     ul.appendChild(li);
   }
 }
+// depois de juntar ou apagar, as contas do espaço fazem-se outra vez
+async function juntarNaDocs(...a) { D.tamanhos.clear(); try { return await juntarNaDocs_(...a); } finally { D.tamanhos.clear(); } }
+async function apagarDoc(...a) { D.tamanhos.clear(); try { return await apagarDoc_(...a); } finally { D.tamanhos.clear(); } }
 const TEXTO_DOC = /\.(md|txt|json|csv|js|css|html?|webmanifest|svg|log)$/i;
 async function verDoc(f) {
   fecharVer();
@@ -2097,7 +2501,7 @@ async function mudarNomeDoc(f) {
   catch (e) { tratarErroDrive(e); }
   desenharDocs();
 }
-async function apagarDoc(f) {
+async function apagarDoc_(f) {
   const pasta = f.mimeType === PASTA;
   const ok = await confirmar(`Apagar “${f.name}”?`,
     (pasta ? 'A pasta e tudo o que está dentro dela vão' : 'O ficheiro vai') + ' para o lixo do Google Drive. Podes recuperá-' + (pasta ? 'la' : 'lo') + ' no Drive durante 30 dias.',
@@ -2149,7 +2553,7 @@ async function atualizarUltimasGuias(guiasId) {
   if (mudou) registar('info', `"${ULTIMAS}" atualizada: ${[...melhores.entries()].sort((a, b) => a[0] - b[0]).map(([n, x]) => `${n} (v${x.v})`).join(', ')}.`);
   return [...melhores.entries()].sort((a, b) => a[0] - b[0]).map(([n, x]) => `${n} (v${x.v})`);
 }
-async function juntarNaDocs(fs, comPastas) {
+async function juntarNaDocs_(fs, comPastas) {
   if (!fs.length) return;
   const at = atualDocs();
   const pastas = new Map([['', at.id]]);
@@ -2202,8 +2606,8 @@ $('#docs-pasta').onclick = async () => {
 
 // Arquivo automático: cada versão nova do Portal guarda uma cópia de si própria na Documentação
 const FICHEIROS_PORTAL = ['index.html', '404.html', 'README.md', 'versao.json', 'sw.js', 'manifest.webmanifest', 'css/portal.css',
-  'js/main.js', 'js/armazem.js', 'js/cofre.js', 'js/drive.js', 'js/apps.js', 'js/dados.js', 'js/sinc.js', 'js/loja.js', 'js/gavetabd.js', 'js/gaveta.js',
-  'vendor/jszip.min.js', 'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+  'js/main.js', 'js/armazem.js', 'js/cofre.js', 'js/drive.js', 'js/apps.js', 'js/dados.js', 'js/sinc.js', 'js/loja.js', 'js/aparelhos.js', 'js/gavetabd.js', 'js/gaveta.js',
+  'vendor/jszip.min.js', 'vendor/qrcode.js', 'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 let aArquivar = false;
 async function arquivarVersao() {
   if (aArquivar || !E.online || !Drive.temToken() || (await A.conf.get('arquivada')) === VERSAO) return;

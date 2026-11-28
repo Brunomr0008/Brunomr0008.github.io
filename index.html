@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f4f4b">
 <meta name="color-scheme" content="light dark">
-<meta name="portal-versao" content="2.1">
+<meta name="portal-versao" content="2.2">
 <script>try{document.documentElement.dataset.tema=localStorage.getItem('portal:tema')||'original'}catch(e){document.documentElement.dataset.tema='original'}</script>
 <title>Portal</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -156,6 +156,63 @@
   </div>
 </section>
 
+<!-- ============ Fase 5: este aparelho precisa de ser aprovado pelo telemóvel-chave ============ -->
+<section id="ecra-pedido" class="ecra centro sobreposto" hidden>
+  <div class="painel">
+    <img src="/icons/favicon.svg" alt="" class="logo">
+    <div id="pd-pedir">
+      <h1>Este aparelho precisa de ser aprovado</h1>
+      <p class="suave" id="pd-txt">No telemóvel-chave, abre o Portal → Definições → Aparelhos → <b>Aprovar um aparelho</b> e lê este QR (ou escreve o código).</p>
+      <div class="qr" id="pd-qr"></div>
+      <p class="codigo-grande" id="pd-codigo">— — —</p>
+      <p class="suave curto" id="pd-validade"></p>
+      <p class="suave curto" id="pd-aparelho"></p>
+      <p class="erro" id="pd-erro"></p>
+      <div class="linha-btns centro"><button class="btn" type="button" id="pd-novo">Código novo</button></div>
+    </div>
+    <div id="pd-retirado" hidden>
+      <h1>Este aparelho deixou de ter acesso</h1>
+      <p class="suave">O telemóvel-chave retirou o acesso a este aparelho. O que o Portal tinha guardado aqui foi apagado; o Google Drive fica como está.</p>
+      <div class="linha-btns centro"><button class="btn primario" type="button" id="pd-recomecar">Começar de novo</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Aprovar um aparelho (só no telemóvel-chave) ============ -->
+<dialog id="dlg-aprovar" class="dialogo">
+  <form class="dlg-corpo" id="form-aprovar" autocomplete="off">
+    <h2>Aprovar um aparelho</h2>
+    <div id="apv-passo1">
+      <p class="suave curto">Lê o QR que aparece no outro aparelho, ou escreve o código de 6 caracteres.</p>
+      <div id="apv-camara" class="camara" hidden><video id="apv-video" playsinline muted></video></div>
+      <div class="linha-btns"><button class="btn" type="button" id="apv-ler">📷 Ler o QR</button></div>
+      <p class="suave curto" id="apv-dica" hidden>Este browser não lê QR aqui dentro: aponta a câmara normal do telemóvel ao QR (abre o Portal já neste passo), ou escreve o código.</p>
+      <label><span>Código</span><input id="apv-codigo" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" class="campo-codigo"></label>
+      <p class="erro" id="erro-aprovar"></p>
+      <div class="linha-btns fim"><button class="btn texto" type="button" id="apv-cancelar">Cancelar</button><button class="btn primario" type="submit" id="apv-ver">Ver o pedido</button></div>
+    </div>
+    <div id="apv-passo2" hidden>
+      <div class="caixa-aviso" id="apv-info"></div>
+      <p>Confirma que o outro ecrã mostra o código <b id="apv-cod-conf" class="codigo-medio"></b> e a impressão <b id="apv-imp"></b>.</p>
+      <p class="erro" id="erro-aprovar2"></p>
+      <div class="linha-btns fim"><button class="btn texto perigo" type="button" id="apv-recusar">Recusar</button><button class="btn primario" type="button" id="apv-ok">Aprovar</button></div>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ Tornar este aparelho o telemóvel-chave ============ -->
+<dialog id="dlg-tornar" class="dialogo">
+  <form class="dlg-corpo" id="form-tornar" autocomplete="off">
+    <h2 id="tc-titulo">Tornar este aparelho o telemóvel-chave</h2>
+    <div class="caixa-aviso" id="tc-texto"></div>
+    <p class="suave curto" id="tc-rot-lista">Estes aparelhos já usam o Portal. Os marcados continuam a entrar; os outros vão ter de ser aprovados.</p>
+    <ul id="tc-lista" class="lista-simples"></ul>
+    <label><span>Palavra-passe de eliminação</span><input id="tc-p" type="password" autocomplete="off"></label>
+    <p class="erro" id="erro-tornar"></p>
+    <div class="linha-btns fim"><button class="btn texto" type="button" id="tc-cancelar">Cancelar</button><button class="btn primario" type="submit" id="tc-ok">Confirmar</button></div>
+  </form>
+</dialog>
+
 <!-- ============ Juntar / atualizar app ============ -->
 <dialog id="dlg-juntar" class="dialogo">
   <form method="dialog" class="dlg-corpo" id="form-juntar">
@@ -282,6 +339,7 @@
       <button type="button" data-sec="transf">Transferências</button>
       <button type="button" data-sec="seguranca">Segurança</button>
       <button type="button" data-sec="aspeto">Aspeto</button>
+      <button type="button" data-sec="aparelhos">Aparelhos</button>
       <button type="button" data-sec="aparelho">Este aparelho</button>
       <button type="button" data-sec="historico">Histórico</button>
       <button type="button" data-sec="sobre">Sobre</button>
@@ -361,6 +419,27 @@
           <button type="button" class="tema-op" data-tema-op="claro"><span class="amostra t-claro"><i></i><i></i><i></i></span><b>Claro</b><small>Branco</small></button>
           <button type="button" class="tema-op" data-tema-op="escuro"><span class="amostra t-escuro"><i></i><i></i><i></i></span><b>Escuro</b><small>Preto</small></button>
         </div>
+      </section>
+
+      <section data-sec="aparelhos">
+        <h3>Aparelhos</h3>
+        <p class="suave" id="ap-info">A ler os aparelhos no Drive…</p>
+        <div class="linha-btns">
+          <button class="btn primario" type="button" id="ap-aprovar" hidden>Aprovar um aparelho (QR ou código)</button>
+          <button class="btn" type="button" id="ap-tornar" hidden>Tornar este aparelho o telemóvel-chave…</button>
+          <button class="btn" type="button" id="ap-passar" hidden>Passar a chave para outro aparelho…</button>
+          <button class="btn" type="button" id="ap-nome">Mudar o nome deste aparelho</button>
+        </div>
+        <div id="ap-nome-form" class="sub" hidden>
+          <label><span>Nome deste aparelho</span><input id="ap-nome-in" maxlength="50"></label>
+          <div class="linha-btns"><button class="btn primario" type="button" id="ap-nome-ok">Guardar</button></div>
+        </div>
+        <div id="ap-passar-form" class="sub" hidden>
+          <label><span>Passar a chave para</span><select id="ap-passar-sel"></select></label>
+          <p class="suave curto">O outro aparelho passa a ser o telemóvel-chave quando abrir o Portal. Este continua aprovado.</p>
+          <div class="linha-btns"><button class="btn primario" type="button" id="ap-passar-ok">Passar a chave</button></div>
+        </div>
+        <ul id="ap-lista" class="lista-simples aparelhos"></ul>
       </section>
 
       <section data-sec="aparelho">

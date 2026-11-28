@@ -2,13 +2,13 @@
 // Serve o Portal e os programas das apps a partir do aparelho, para funcionar sem internet.
 // IMPORTANTE: sempre que mudares algum ficheiro do Portal, muda VERSAO para os aparelhos receberem a atualização.
 importScripts('/js/gavetabd.js');   // a base de dados das apps (para servir /_blob/)
-const VERSAO = '2.1';
+const VERSAO = '2.2';
 const CASCA = 'casca-' + VERSAO;
 const CASCA_FICHEIROS = [
   '/', '/index.html', '/config.js', '/manifest.webmanifest', '/css/portal.css',
   '/js/main.js', '/js/armazem.js', '/js/cofre.js', '/js/drive.js', '/js/apps.js',
-  '/js/dados.js', '/js/sinc.js', '/js/loja.js', '/js/gavetabd.js', '/js/gaveta.js',
-  '/vendor/jszip.min.js',
+  '/js/dados.js', '/js/sinc.js', '/js/loja.js', '/js/aparelhos.js', '/js/gavetabd.js', '/js/gaveta.js',
+  '/vendor/jszip.min.js', '/vendor/qrcode.js',
   '/icons/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png',
 ];
 const CDN = new Set(['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'esm.sh', 'cdn.skypack.dev']);

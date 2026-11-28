@@ -1,6 +1,6 @@
 /* Portal — estilos */
 :root{
-  --portal-versao:"2.1";
+  --portal-versao:"2.2";
   --raio:16px;
   font-family:"Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
   color:var(--tinta); background:var(--fundo);
@@ -293,3 +293,23 @@ details summary{cursor:pointer;color:var(--suave);font-size:.9rem;margin:.4rem 0
 .btn.perigo:hover,.btn.texto.perigo:hover{background:color-mix(in srgb,var(--erro) 8%,var(--cartao))}
 .btn.perigo:active,.btn.texto.perigo:active{transform:translateY(1px);box-shadow:none}
 .btn.primario.perigo,.btn.primario.perigo-forte,#c-sim.perigo{background:var(--erro);color:#fff;border-color:var(--erro)}
+
+/* ---- 2.2: fase 5 (aparelhos e telemóvel-chave) ---- */
+#ecra-pedido{z-index:45}
+#ecra-pedido .painel{max-width:440px}
+.qr{width:min(240px,70vw);margin:.8rem auto;background:#fff;border-radius:12px;padding:6px}
+.qr svg{display:block;width:100%;height:auto}
+.codigo-grande{font:700 2rem/1.2 ui-monospace,Consolas,monospace;letter-spacing:.25em;margin:.4rem 0;color:var(--tinta)}
+.codigo-medio{font-family:ui-monospace,Consolas,monospace;letter-spacing:.15em}
+.campo-codigo{text-transform:uppercase;letter-spacing:.3em;font:600 1.4rem ui-monospace,Consolas,monospace;text-align:center}
+.camara video{width:100%;max-height:300px;border-radius:12px;background:#000;object-fit:cover}
+.aparelhos li{align-items:flex-start}
+.aparelhos li small{display:block;color:var(--suave);font-size:.82rem;margin-top:.15rem}
+.etq{display:inline-block;font-size:.75rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;margin-left:.3rem;vertical-align:middle;background:var(--fundo2);color:var(--suave)}
+.etq.ok{background:var(--acento-suave);color:var(--acento)}
+.etq.chave{background:#f4e2b8;color:#7a5410}
+.etq.pend{background:var(--aviso-suave);color:var(--aviso)}
+.etq.ret{background:color-mix(in srgb,var(--erro) 14%,transparent);color:var(--erro)}
+#tc-lista li{justify-content:flex-start;gap:.6rem}
+#tc-lista input{width:auto}
+.docs-lista .tam{color:var(--suave);font-size:.82rem;margin-left:.4rem;white-space:nowrap}
