@@ -7,13 +7,15 @@ import * as Dados from './dados.js';
 import * as Sinc from './sinc.js';
 import * as Loja from './loja.js';
 import * as Aparelhos from './aparelhos.js';
+import * as Cifra from './cifra.js';
 
-const VERSAO = '2.3';
-const VERSAO_PORTAL = 'Portal 2.3 · 28/11/2026';
+const VERSAO = '3.0';
+const VERSAO_PORTAL = 'Portal 3.0 · 09/12/2026';
 // Versão que cada ficheiro deve ter nesta versão do Portal (para detetar atualizações incompletas)
-const ESPERADO = { 'index.html': '2.2', 'css/portal.css': '2.2', 'js/main.js': '2.3', 'js/aparelhos.js': '2.2', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '2.0', 'js/sinc.js': '2.3', 'js/loja.js': '2.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '2.3' };
+const ESPERADO = { 'index.html': '3.0', 'css/portal.css': '3.0', 'js/main.js': '3.0', 'js/aparelhos.js': '3.0', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '3.0', 'js/sinc.js': '3.0', 'js/loja.js': '2.0', 'js/cifra.js': '3.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '3.0' };
 // Novidades: título em inglês (máx. 40 caracteres) e descrição em português
 const NOVIDADES = [
+  { v: '3.0', data: '09/12/2026', titulo: 'Phase 6: encryption, recovery, new look', texto: 'Fase 6: cifra e recuperação. Em Definições → Cifra e recuperação, no telemóvel-chave, crias o código de recuperação (24 letras, para guardar em papel; também se pode imprimir ou enviar para um email). A partir daí escolhes, app a app, se os registos ficam cifrados no Drive (AES-GCM 256): quem abrir o Drive com a tua conta não os lê; só os aparelhos aprovados, pelo Portal. Os PDFs ficam sempre normais. Cada aparelho aprovado recebe a chave dos dados fechada só para ele; ao retirar o acesso a um aparelho, a chave é trocada. Telemóvel-chave perdido: outro aparelho assume só com o código de recuperação. Esqueceste o PIN (em todos os aparelhos) ou a palavra-passe de eliminação: mudas com o código de recuperação. Aspeto novo, mais minimalista: cores e logotipo novos, início com saudação e cartões mais limpos, teclado do PIN mais pequeno; tamanho da letra de 50% a 150% em Definições → Aspeto.' },
   { v: '2.3', data: '28/11/2026', titulo: 'Fix false conflict warnings', texto: 'Corrigido o aviso "Um registo mudou em dois aparelhos" que aparecia ao mudar coisas numa app (por exemplo, na Mala de Viagem) só num aparelho. Acontecia quando a app voltava a gravar o mesmo registo enquanto o envio anterior ainda decorria: o Portal confundia o seu próprio envio com uma mudança feita noutro aparelho. Agora reconhece o que ele próprio enviou; os conflitos verdadeiros (o mesmo registo mudado em dois aparelhos) continuam a ser avisados.' },
   { v: '2.2', data: '28/11/2026', titulo: 'Phase 5: device approval', texto: 'Fase 5: telemóvel-chave. Em Definições → Aparelhos escolhes o telemóvel-chave; a partir daí, um aparelho novo só entra depois de aprovado nele: mostra um QR e um código de 6 caracteres (válido 5 minutos e só uma vez), e no telemóvel-chave lês o QR (ou escreves o código), confirmas e aprovas. Cada aparelho tem a sua chave (não sai do aparelho) e a aprovação é assinada. O telemóvel-chave também retira o acesso (o aparelho retirado apaga o que tinha guardado) e aprova os pedidos para eliminar uma app de vez feitos noutros aparelhos. Lista de aparelhos com o último acesso; mudar o nome; passar a chave a outro aparelho; telemóvel-chave perdido: outro aparelho assume com a palavra-passe de eliminação. Documentação: cada pasta mostra quanto ocupa.' },
   { v: '2.1', data: '28/11/2026', titulo: 'Lock closes windows, deletion password', texto: 'Ao bloquear, o Portal fecha todas as janelas que estiverem abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Os botões de Repor, Apagar e Eliminar parecem botões (com relevo). Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal".' },
@@ -82,13 +84,40 @@ function confirmar(titulo, texto, { sim = 'Sim', nao = 'Cancelar', perigo = fals
 function mostrar(id) {
   for (const s of ['ecra-arranque', 'ecra-config', 'ecra-inicio', 'ecra-app']) $('#' + s).hidden = s !== id;
 }
+// Início: saudação, data e resumo
+function desenharOla() {
+  const h = new Date().getHours();
+  $('#ola-titulo').textContent = h < 6 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite';
+  const data = new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+  const n = E.apps.length;
+  $('#ola-sub').textContent = `${data.charAt(0).toUpperCase() + data.slice(1)} · ${n ? n + ' app' + (n === 1 ? '' : 's') + ' neste aparelho' : 'ainda sem apps neste aparelho'}`;
+  $('#n-apps').textContent = n ? String(n) : '';
+}
+// Tamanho da letra (3.0): 50% a 150% de tudo, incluindo as apps; guardado neste aparelho
+function aplicarLetra(v) {
+  v = Math.min(150, Math.max(50, Math.round(+v || 100)));
+  document.documentElement.style.zoom = v === 100 ? '' : String(v / 100);
+  return v;
+}
+try { aplicarLetra(localStorage.getItem('portal:letra')); } catch (e) {}
+function desenharLetra() {
+  let v = 100; try { v = +localStorage.getItem('portal:letra') || 100; } catch (e) {}
+  $('#d-letra').value = v; $('#d-letra-v').textContent = v + '%';
+}
+$('#d-letra').oninput = e => { $('#d-letra-v').textContent = e.target.value + '%'; };
+$('#d-letra').onchange = e => {
+  const v = aplicarLetra(e.target.value);
+  try { localStorage.setItem('portal:letra', String(v)); } catch (x) {}
+  registar('info', `Tamanho da letra: ${v}%.`);
+};
+$('#d-letra-repor').onclick = () => { $('#d-letra').value = 100; $('#d-letra').onchange({ target: $('#d-letra') }); desenharLetra(); };
 function iconeEl(app, el) {
   el.textContent = '';
   if (app.icone) { const i = document.createElement('img'); i.src = app.icone; i.alt = ''; el.appendChild(i); el.style.background = ''; }
   else { el.textContent = (app.nome || '?').trim().charAt(0).toUpperCase(); el.style.background = corDe(app.id || app.nome || ''); }
 }
 function corDe(s) {
-  const cores = ['#1f6b64', '#9c6a12', '#2c5fb3', '#7a4bb0', '#b0402c', '#5d6b2f', '#1d6f93', '#8a3d64'];
+  const cores = ['#1c2541', '#c2562f', '#2c4bd1', '#6a4bc4', '#b0402c', '#4f6b2f', '#1d6f93', '#8a3d64'];
   let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return cores[h % cores.length];
 }
@@ -144,6 +173,7 @@ async function versoesFicheiros() {
     'js/sinc.js': Sinc.V || '?',
     'js/loja.js': Loja.V || '?',
     'js/aparelhos.js': Aparelhos.V || '?',
+    'js/cifra.js': Cifra.V || '?',
     'js/gavetabd.js': self.GavetaBD?.V || '?',
     'js/gaveta.js': await versaoDoTexto('/js/gaveta.js'),
     'sw.js': await versaoSW(),
@@ -151,7 +181,7 @@ async function versoesFicheiros() {
 }
 
 /* ================= tema ================= */
-const COR_TEMA = { original: '#1f4f4b', claro: '#ffffff', escuro: '#000000' };
+const COR_TEMA = { original: '#f5f6f8', claro: '#ffffff', escuro: '#000000' };
 function aplicarTema(t) {
   if (!COR_TEMA[t]) t = 'original';
   document.documentElement.dataset.tema = t;
@@ -207,6 +237,7 @@ async function arrancar() {
   let aparelho = await A.conf.get('aparelho');
   if (!aparelho) { aparelho = { id: crypto.randomUUID(), criadoEm: Date.now() }; await A.conf.set('aparelho', aparelho); }
   E.aparelho = aparelho.id;
+  try { E.molho = await Cifra.molhoLocal(); E.politica = (await A.conf.get('politica')) || { apps: {} }; await Cifra.chaveDoAparelho(); } catch (e) { registar('erro', 'Cifra: ' + e.message); }
   try { E.ident = await Aparelhos.identidade(); } catch (e) { E.ident = null; registar('erro', 'Não consegui criar a chave deste aparelho: ' + e.message); }
   E.desc = Aparelhos.descrever(instalado());
   const la = location.hash.match(/^#aprovar=([^.]+)\.([A-Za-z0-9]{6})$/);
@@ -514,7 +545,7 @@ document.addEventListener('keydown', ev => {
   else if (ev.key === 'Enter') tentar(pinAtual);
 });
 $('#bloq-senha').onsubmit = ev => { ev.preventDefault(); tentar($('#senha').value); };
-$('#btn-esqueci').onclick = () => pedirRepor(true);
+$('#btn-esqueci').onclick = () => $('#dlg-esqueci').showModal();
 function desbloquear() {
   // ao desbloquear, volta sempre ao ecrã principal do Portal
   if (E.appAberta) fecharApp();
@@ -582,6 +613,7 @@ async function verificarAparelho() {
       r = await Aparelhos.estadoDeste(raiz, { id: E.aparelho, ident: E.ident });
     }
     E.chave = r.chave; E.souChave = !!r.souChave; E.estadoAparelho = r;
+    if (r.estado === 'aprovado' || r.estado === 'livre') await cuidarDasChaves(raiz);
     const antes = E.aprovacao;
     E.aprovacao = r.estado;
     await A.conf.set('aprovacao', { estado: r.estado, em: Date.now() });
@@ -669,6 +701,192 @@ async function aparelhoRetirado() {
   location.replace('/');
 }
 
+/* ================= fase 6: cifra dos registos e código de recuperação ================= */
+const cifraLigada = app => !!E.politica?.apps?.[app]?.registos;
+// Lê a política (que apps têm cifra), recebe a chave dos dados deste aparelho e, no telemóvel-chave, entrega-a aos aprovados
+async function cuidarDasChaves(raiz) {
+  try {
+    const antes = E.politica?.apps || {};
+    E.politica = await Cifra.lerPolitica(raiz); await A.conf.set('politica', E.politica);
+    // a cifra de uma app foi ligada ou desligada noutro aparelho: este volta a enviar os registos que tem, da forma nova
+    for (const app of new Set([...Object.keys(antes), ...Object.keys(E.politica.apps || {})])) {
+      if (!!antes[app]?.registos === cifraLigada(app)) continue;
+      if (cifraLigada(app) && !E.molho) continue;
+      const n = await Dados.reenviarRegistos(app);
+      if (n) registar('info', `Cifra ${cifraLigada(app) ? 'ligada' : 'desligada'} noutro aparelho para "${app}": ${n} registo(s) a enviar outra vez.`);
+    }
+    const m = await Cifra.receberMolho(raiz, E.aparelho);
+    if (m && (!E.molho || m.versao > E.molho.versao)) {
+      E.molho = m; await Cifra.guardarMolho(m);
+      registar('info', `Este aparelho recebeu a chave dos dados (versão ${m.versao}).`);
+      E.avisoSemChave = E.avisoSemChaveEnvio = false;
+      if (E.desbloqueado) setTimeout(() => { A.conf.set('sinc', null).then(() => processarFila()); }, 0);   // volta a ler o que não conseguia decifrar
+    }
+    if (E.souChave && E.molho && Date.now() - (E.chavesDistribuidasEm || 0) > 5 * 60000) await distribuirChaves(raiz);
+  } catch (e) { if (e.code !== 'sem_token' && e.code !== 'rede') registar('aviso', 'Chaves da cifra: ' + e.message); }
+}
+async function distribuirChaves(raiz, forcar = false) {
+  E.chavesDistribuidasEm = Date.now();
+  const { aparelhos } = await Aparelhos.listar(raiz);
+  const aprovados = aparelhos.filter(a => (a.estado === 'aprovado' || a.eChave) && a.chaveCifra);
+  const assin = E.molho.versao + '|' + aprovados.map(a => a.id + ':' + a.chaveCifra.x).sort().join(',');
+  if (!forcar && assin === await A.conf.get('distribuido')) return;
+  const n = await Cifra.distribuir(raiz, E.molho, aprovados, { por: E.aparelho });
+  await A.conf.set('distribuido', assin);
+  registar('info', `Chave dos dados (versão ${E.molho.versao}) entregue a ${n} aparelho(s) aprovado(s).`);
+}
+// Retirar acesso ou telemóvel-chave perdido: chave dos dados nova (os registos novos já não se leem no aparelho retirado)
+async function rodarChaveDados(raiz) {
+  if (!E.molho) return;
+  E.molho = Cifra.rodarMolho(E.molho); await Cifra.guardarMolho(E.molho);
+  await distribuirChaves(raiz, true);
+  registar('aviso', `Chave dos dados trocada (versão ${E.molho.versao}).`);
+}
+async function desenharCifra() {
+  const est = $('#cf-estado'), ul = $('#cf-apps'), rec = $('#cf-rec');
+  ul.textContent = '';
+  if (!E.online || !Drive.temToken()) { est.textContent = 'Para ver e mudar a cifra é preciso internet e ligar ao Drive.'; $('#cf-criar').hidden = true; return; }
+  est.textContent = 'A ler…';
+  let temRec = false;
+  try { const raiz = await garantirRaiz(); await cuidarDasChaves(raiz); temRec = await Cifra.existeRecuperacao(raiz); } catch (e) { tratarErroDrive(e); }
+  est.innerHTML = E.molho
+    ? `Este aparelho tem a <b>chave dos dados</b> (versão ${E.molho.versao}).`
+    : !E.chave ? 'Para usar a cifra, primeiro escolhe o telemóvel-chave (Definições → Aparelhos) e cria nele o código de recuperação.'
+    : E.souChave ? 'Ainda não há chave dos dados: cria primeiro o código de recuperação (em baixo).'
+    : 'Este aparelho ainda não tem a chave dos dados: abre o Portal no telemóvel-chave para a receber.';
+  rec.textContent = temRec ? 'Já existe um código de recuperação.' : 'Ainda não criaste o código de recuperação.';
+  $('#cf-criar').hidden = !E.souChave;
+  $('#cf-criar').textContent = temRec ? 'Criar um código novo (o antigo deixa de servir)…' : 'Criar o código de recuperação…';
+  const apps = new Map(); for (const a of E.apps) apps.set(a.id, a.nome); for (const x of E.loja) if (!apps.has(x.id)) apps.set(x.id, x.nome);
+  for (const [id, nome] of apps) {
+    const li = document.createElement('li');
+    const sp = document.createElement('span'); sp.innerHTML = `<b></b><small></small>`;
+    sp.firstChild.textContent = nome; sp.lastChild.textContent = cifraLigada(id) ? 'Registos cifrados no Drive · PDFs normais' : 'Registos legíveis no Drive';
+    const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = cifraLigada(id); cb.disabled = !E.molho;
+    cb.onchange = () => mudarCifraApp(id, nome, cb.checked).then(ok => { if (!ok) cb.checked = !cb.checked; desenharCifra(); });
+    lb.append(cb, document.createTextNode('Cifrar'));
+    li.append(sp, lb); ul.appendChild(li);
+  }
+  if (!apps.size) { const li = document.createElement('li'); li.className = 'suave'; li.textContent = 'Ainda não há apps.'; ul.appendChild(li); }
+}
+async function mudarCifraApp(app, nome, ligar) {
+  if (ligar && !E.molho) { aviso('Este aparelho ainda não tem a chave dos dados.', { erro: true }); return false; }
+  const ok = await confirmar(ligar ? `Cifrar os registos de “${nome}”?` : `Deixar de cifrar os registos de “${nome}”?`,
+    ligar ? 'Os registos desta app passam a ficar cifrados no Drive (só os aparelhos aprovados os leem, pelo Portal). Os PDFs e outros ficheiros ficam normais. Os registos são enviados outra vez, já cifrados.'
+      : 'Os registos desta app voltam a ficar legíveis no Drive. São enviados outra vez, sem cifra.', { sim: ligar ? 'Cifrar' : 'Deixar de cifrar' });
+  if (!ok) return false;
+  try {
+    const raiz = await garantirRaiz();
+    const pol = await Cifra.lerPolitica(raiz);
+    pol.apps = pol.apps || {};
+    if (ligar) pol.apps[app] = { registos: true, desde: new Date().toISOString() }; else delete pol.apps[app];
+    await Cifra.escreverPolitica(raiz, pol);
+    E.politica = pol; await A.conf.set('politica', pol);
+    const n = await Dados.reenviarRegistos(app);
+    registar('aviso', `Cifra ${ligar ? 'ligada' : 'desligada'} para os registos de "${nome}" (${n} registo(s) a enviar outra vez).`);
+    aviso(ligar ? `“${nome}”: os registos vão ser enviados cifrados.` : `“${nome}”: os registos vão ser enviados sem cifra.`, { registo: false });
+    processarFila();
+    return true;
+  } catch (e) { tratarErroDrive(e); aviso('Não foi possível: ' + e.message, { erro: true }); return false; }
+}
+// Criar o código de recuperação (no telemóvel-chave): pede a palavra-passe de eliminação; cria a chave dos dados se ainda não existir
+let recCod = null, recCodigo = null;
+$('#cf-criar').onclick = async () => {
+  let r; try { r = await lerCodigoEliminacao(); } catch (e) { return tratarErroDrive(e); }
+  if (!r.c) return aviso('Primeiro cria a palavra-passe de eliminação: Definições → Segurança.', { erro: true, ms: 8000 });
+  recCod = r.c; recCodigo = null;
+  $('#rec-passo1').hidden = false; $('#rec-passo2').hidden = true; $('#rec-p').value = ''; $('#erro-rec').textContent = '';
+  $('#dlg-rec').showModal(); $('#rec-p').focus();
+};
+$('#rec-cancelar').onclick = () => $('#dlg-rec').close();
+$('#form-rec').onsubmit = async ev => {
+  ev.preventDefault();
+  if ($('#rec-passo1').hidden) return;
+  const erro = t => { $('#erro-rec').textContent = t; };
+  if (Date.now() < elEsperaAte) return erro(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
+  erro('A verificar…');
+  if (!(await Loja.verificarCom(recCod, $('#rec-p').value))) {
+    $('#rec-p').value = '';
+    if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return erro('Errada. Demasiadas tentativas: espera 1 minuto.'); }
+    return erro('Errada.');
+  }
+  elTentativas = 0;
+  $('#rec-ok').disabled = true;
+  try {
+    erro('A criar…');
+    const raiz = await garantirRaiz();
+    if (!E.molho) { E.molho = Cifra.novoMolho(); await Cifra.guardarMolho(E.molho); registar('info', 'Chave dos dados criada.'); }
+    recCodigo = await Cifra.criarRecuperacao(raiz, E.molho, { por: E.aparelho });
+    await distribuirChaves(raiz, true);
+    registar('aviso', 'Código de recuperação criado (o anterior, se havia, deixou de servir).');
+    $('#rec-codigo').textContent = recCodigo;
+    $('#rec-conf').value = ''; $('#erro-rec2').textContent = '';
+    $('#rec-passo1').hidden = true; $('#rec-passo2').hidden = false;
+  } catch (e) { erro('Não foi possível: ' + e.message); tratarErroDrive(e); }
+  finally { $('#rec-ok').disabled = false; }
+};
+$('#rec-fim').onclick = () => {
+  if ($('#rec-conf').value.trim().toUpperCase() !== (recCodigo || '').slice(-4)) { $('#erro-rec2').textContent = 'Não é igual ao último grupo do código.'; return; }
+  recCodigo = null; $('#dlg-rec').close();
+  aviso('Código de recuperação guardado. Agora podes ligar a cifra nas apps.', { ms: 7000, registo: false });
+  if ($('#dlg-def').open && E.secAtual === 'cifra') desenharCifra();
+};
+$('#dlg-rec').addEventListener('close', () => { if (recCodigo) aviso('O código de recuperação foi criado, mas não confirmaste que o guardaste. Se não o tens, cria um novo.', { erro: true, ms: 12000 }); recCodigo = null; $('#rec-codigo').textContent = ''; });
+$('#rec-copiar').onclick = async () => { try { await navigator.clipboard.writeText(recCodigo || ''); aviso('Copiado.', { registo: false }); } catch (e) { aviso('Não consegui copiar.', { erro: true }); } };
+const textoRec = c => `Portal (${location.host}) - código de recuperação\n\n${c}\n\nCriado em ${new Date().toLocaleString('pt-PT')}.\n\nServe para: tornar outro aparelho o telemóvel-chave, se perderes o atual; mudar o PIN, se o esqueceres; recuperar a chave dos dados.\nGuarda-o num sítio seguro. Quem tiver este código e a tua conta Google consegue estas três coisas.`;
+$('#rec-email').onclick = () => {
+  // o Portal não guarda o endereço: escreves-o no teu email e envias
+  location.href = 'mailto:?subject=' + encodeURIComponent('Portal - código de recuperação') + '&body=' + encodeURIComponent(textoRec(recCodigo || ''));
+};
+$('#rec-imprimir').onclick = () => {
+  const w = window.open('', '_blank');
+  if (!w) return aviso('O browser bloqueou a janela de impressão.', { erro: true });
+  const c = (recCodigo || '').replace(/[<>&]/g, '');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Portal - código de recuperação</title><style>body{font:16px system-ui;margin:3rem;color:#111}h1{font-size:1.4rem}p.c{font:700 1.7rem ui-monospace,Consolas,monospace;letter-spacing:.08em;border:2px solid #111;border-radius:12px;padding:1rem;text-align:center}</style><h1>Portal · código de recuperação</h1><p class="c">${c}</p><p>Criado em ${new Date().toLocaleString('pt-PT')}.</p><p>Serve para: tornar outro aparelho o telemóvel-chave, se perderes o atual; mudar o PIN, se o esqueceres; recuperar a chave dos dados.</p><p><b>Guarda esta folha num sítio seguro.</b></p><script>print()<\/script>`);
+  w.document.close();
+};
+// Esqueci-me do PIN: mudar com o código de recuperação, ou repor este aparelho
+$('#esq-repor').onclick = () => { $('#dlg-esqueci').close(); pedirRepor(true); };
+$('#esq-codigo').onclick = () => {
+  $('#dlg-esqueci').close();
+  for (const id of ['#rp-codigo', '#rp-p1', '#rp-p2']) $(id).value = '';
+  $('#erro-rp').textContent = '';
+  $('#rp-ligar-l').hidden = Drive.temToken();
+  $('#dlg-rec-pin').showModal(); $('#rp-codigo').focus();
+};
+$('#rp-ligar').onclick = async () => { if (await ligarGoogle()) $('#rp-ligar-l').hidden = true; };
+$('#rp-cancelar').onclick = () => $('#dlg-rec-pin').close();
+$('#form-rec-pin').onsubmit = async ev => {
+  ev.preventDefault();
+  const erro = t => { $('#erro-rp').textContent = t; };
+  if (!E.online) return erro('É preciso internet.');
+  if (!Drive.temToken()) { $('#rp-ligar-l').hidden = false; return erro('Liga primeiro ao Google.'); }
+  if (Date.now() < elEsperaAte) return erro(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
+  const p1 = $('#rp-p1').value, p2 = $('#rp-p2').value;
+  const v = Cofre.validar(p1, 'pin'); if (v) return erro(v);
+  if (p1 !== p2) return erro('Os dois PIN não são iguais.');
+  $('#rp-ok').disabled = true;
+  try {
+    erro('A verificar o código…');
+    const raiz = await garantirRaiz();
+    let m;
+    try { m = await Cifra.usarRecuperacao(raiz, $('#rp-codigo').value); }
+    catch (e) {
+      if (e.code === 'codigo_errado') { registar('aviso', 'Código de recuperação errado (mudar o PIN).'); if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; } return erro('O código não está certo.'); }
+      throw e;
+    }
+    elTentativas = 0;
+    if (!E.molho || m.versao > (E.molho.versao || 0)) { E.molho = m; await Cifra.guardarMolho(m); }
+    await Cofre.definir(p1, 'pin');
+    await sincronizarPin(true);
+    registar('aviso', 'PIN mudado com o código de recuperação (vale em todos os aparelhos).');
+    $('#dlg-rec-pin').close();
+    compPin = p1.length; pinAtual = ''; desenharPontos();
+    aviso('PIN mudado em todos os aparelhos. Entra com o PIN novo.', { ms: 8000, registo: false });
+  } catch (e) { erro('Não foi possível: ' + e.message); tratarErroDrive(e); }
+  finally { $('#rp-ok').disabled = false; }
+};
+
 // --- Definições → Aparelhos
 let APS = null;
 async function desenharAparelhos() {
@@ -745,7 +963,8 @@ async function retirarAparelho(a) {
   if (!(await confirmar(`Retirar o acesso a “${a.nome}”?`, 'Esse aparelho deixa de entrar no Portal e apaga o que lá tinha guardado (o Google Drive fica como está). Para voltar a entrar, tem de pedir aprovação outra vez.', { sim: 'Retirar acesso', perigo: true }))) return;
   try {
     await Aparelhos.retirar(await garantirRaiz(), a, { eu: E.aparelho, ident: E.ident });
-    registar('aviso', `Acesso retirado a "${a.nome}".`); aviso(`Acesso retirado a “${a.nome}”.`, { registo: false });
+    registar('aviso', `Acesso retirado a "${a.nome}".`);
+    await rodarChaveDados(await garantirRaiz());   // fase 6: os registos novos já não se leem nesse aparelho aviso(`Acesso retirado a “${a.nome}”.`, { registo: false });
     desenharAparelhos();
   } catch (e) { tratarErroDrive(e); }
 }
@@ -753,12 +972,22 @@ async function retirarAparelho(a) {
 let tcCod = null, tcAntiga = null;
 $('#ap-tornar').onclick = async () => {
   if (!E.online || !Drive.temToken()) return aviso('É preciso internet e ligar ao Drive.', { erro: true });
-  let r; try { r = await lerCodigoEliminacao(); } catch (e) { return tratarErroDrive(e); }
-  if (!r.c) return aviso('Primeiro cria a palavra-passe de eliminação: Definições → Segurança.', { erro: true, ms: 8000 });
-  tcCod = r.c; tcAntiga = APS?.chave || null;
+  tcAntiga = APS?.chave || null;
+  if (tcAntiga) {
+    // fase 6 (Q11): telemóvel-chave perdido → só com o código de recuperação
+    let tem = false; try { tem = await Cifra.existeRecuperacao(await garantirRaiz()); } catch (e) { return tratarErroDrive(e); }
+    if (!tem) return aviso('Não há código de recuperação: só o telemóvel-chave pode passar a chave (Aparelhos → Passar a chave). Cria o código de recuperação nele.', { erro: true, ms: 10000 });
+    tcCod = null;
+  } else {
+    let r; try { r = await lerCodigoEliminacao(); } catch (e) { return tratarErroDrive(e); }
+    if (!r.c) return aviso('Primeiro cria a palavra-passe de eliminação: Definições → Segurança.', { erro: true, ms: 8000 });
+    tcCod = r.c;
+  }
+  $('#tc-rot-p').textContent = tcAntiga ? 'Código de recuperação' : 'Palavra-passe de eliminação';
+  $('#tc-p').type = tcAntiga ? 'text' : 'password';
   $('#tc-titulo').textContent = tcAntiga ? 'O telemóvel-chave perdeu-se?' : 'Tornar este aparelho o telemóvel-chave';
   $('#tc-texto').innerHTML = (tcAntiga
-    ? `<p>Este aparelho passa a ser o telemóvel-chave no lugar de <b>${(tcAntiga.nome || '').replace(/[<>&]/g, '')}</b>, que <b>perde o acesso</b>.</p><p>Usa isto só se o telemóvel-chave se perdeu ou avariou. Se ainda o tens, usa nele "Passar a chave para outro aparelho".</p>`
+    ? `<p>Este aparelho passa a ser o telemóvel-chave no lugar de <b>${(tcAntiga.nome || '').replace(/[<>&]/g, '')}</b>, que <b>perde o acesso</b>, e a chave dos dados é trocada.</p><p>Escreve o <b>código de recuperação</b>. Usa isto só se o telemóvel-chave se perdeu ou avariou; se ainda o tens, usa nele "Passar a chave para outro aparelho".</p>`
     : '<p>A partir de agora, um aparelho novo só entra no Portal depois de aprovado <b>neste</b> aparelho (com o QR ou o código).</p>')
     + (E.desc.tipo !== 'Telemóvel' ? '<p><b>Atenção:</b> este aparelho não parece um telemóvel. O telemóvel-chave deve ser o aparelho que trazes sempre contigo.</p>' : '');
   const ul = $('#tc-lista'); ul.textContent = '';
@@ -779,13 +1008,24 @@ $('#form-tornar').onsubmit = async ev => {
   const erro = t => { $('#erro-tornar').textContent = t; };
   if (Date.now() < elEsperaAte) return erro(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
   erro('A verificar…');
-  if (!(await Loja.verificarCom(tcCod, $('#tc-p').value))) {
+  let molhoRec = null;
+  if (tcAntiga) {
+    try { molhoRec = await Cifra.usarRecuperacao(await garantirRaiz(), $('#tc-p').value); }
+    catch (e) {
+      if (e.code !== 'codigo_errado') { erro('Não foi possível: ' + e.message); return; }
+      $('#tc-p').value = '';
+      registar('aviso', 'Código de recuperação errado (telemóvel-chave).');
+      if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return erro('Errado. Demasiadas tentativas: espera 1 minuto.'); }
+      return erro('O código não está certo.');
+    }
+  } else if (!(await Loja.verificarCom(tcCod, $('#tc-p').value))) {
     $('#tc-p').value = '';
     registar('aviso', 'Palavra-passe de eliminação errada (telemóvel-chave).');
     if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return erro('Errada. Demasiadas tentativas: espera 1 minuto.'); }
     return erro('Errada.');
   }
   elTentativas = 0;
+  if (molhoRec && (!E.molho || molhoRec.versao >= (E.molho.versao || 0))) { E.molho = molhoRec; await Cifra.guardarMolho(molhoRec); }
   const manter = $$('#tc-lista input:checked').map(i => i.value);
   $('#tc-ok').disabled = true;
   try {
@@ -794,6 +1034,8 @@ $('#form-tornar').onsubmit = async ev => {
     await Aparelhos.tornarChave(await garantirRaiz(), { id: E.aparelho, ident: E.ident, desc: E.desc, nome: eu?.nome, manter, retirarAntigo: !!tcAntiga });
     registar('aviso', tcAntiga ? `Este aparelho passou a ser o telemóvel-chave (o anterior, "${tcAntiga.nome}", perdeu o acesso).` : 'Este aparelho passou a ser o telemóvel-chave.');
     E.souChave = true;
+    if (tcAntiga) await rodarChaveDados(await garantirRaiz());   // o antigo perdeu-se: chave dos dados nova
+    else if (E.molho) await distribuirChaves(await garantirRaiz(), true);
     $('#dlg-tornar').close();
     aviso('Este aparelho é agora o telemóvel-chave.', { ms: 7000, registo: false });
     desenharAparelhos();
@@ -862,6 +1104,7 @@ $('#apv-ok').onclick = async () => {
     if (r.erro) { $('#erro-aprovar2').textContent = r.erro; return; }
     await Aparelhos.aprovar(await garantirRaiz(), r.aparelho, { eu: E.aparelho, ident: E.ident });
     registar('info', `Aparelho aprovado: "${a.nome}".`);
+    if (E.molho) { try { await distribuirChaves(await garantirRaiz(), true); } catch (e) { registar('aviso', 'Chave dos dados: ' + e.message); } }
     $('#dlg-aprovar').close();
     aviso(`“${a.nome}” aprovado. Entra dentro de segundos.`, { ms: 7000, registo: false });
     if ($('#dlg-def').open && E.secAtual === 'aparelhos') desenharAparelhos();
@@ -923,6 +1166,7 @@ async function atualizarApps() {
   const pend = new Set(fila.map(x => x.valor.id));
   const g = $('#grelha'); g.textContent = '';
   $('#vazio').hidden = E.apps.length > 0;
+  desenharOla();
   for (const app of E.apps) {
     const art = document.createElement('article'); art.className = 'cartao';
     const b = document.createElement('button'); b.className = 'abrir'; b.type = 'button';
@@ -1329,6 +1573,7 @@ async function receberDados() {
     const r = await Sinc.receber(raiz, E.apps.map(a => a.id), {
       estado: await A.conf.get('sinc'),
       gravar: est => A.conf.set('sinc', est), aparelho: E.aparelho,
+      decifrar: (app, col, id, c) => Cifra.decifrarDados(E.molho, app, col, id, c), politica: cifraLigada, podeCifrar: !!E.molho,
       progresso: (feito, total) => { if (!E.aReceber) return; E.aReceber.feito = feito; E.aReceber.total = total; atualizarEstado(); desenharEspera(); },
     });
     E.dadosProntos = true;
@@ -1341,6 +1586,11 @@ async function receberDados() {
     for (const c of r.conflitos) {
       const app = E.apps.find(a => a.id === c.app);
       registar('aviso', `Conflito em "${app?.nome || c.app}" (${c.col}/${c.id}): o mesmo registo mudou em dois aparelhos; ficou a versão mais recente (${c.ganhou}).`);
+    }
+    if (r.semChave && !E.avisoSemChave) {
+      E.avisoSemChave = true;
+      registar('aviso', `${r.semChave} registo(s) cifrado(s) no Drive ainda não se leem neste aparelho: falta-lhe a chave dos dados.`);
+      aviso('Há registos cifrados que este aparelho ainda não consegue ler: falta-lhe a chave dos dados. Abre o Portal no telemóvel-chave.', { ms: 10000, registo: false });
     }
     if (r.conflitos.length) aviso(r.conflitos.length === 1 ? 'Um registo mudou em dois aparelhos: ficou a versão mais recente. Vê o Histórico.' : `${r.conflitos.length} registos mudaram em dois aparelhos: ficaram as versões mais recentes. Vê o Histórico.`, { ms: 9000, registo: false });
     return n;
@@ -1416,6 +1666,7 @@ async function enviarDados() {
   try {
     const r = await Dados.enviar(raiz, {
       sinal: E.controlo.signal, aparelho: E.aparelho,
+      cifrar: (app, col, id, dados) => cifraLigada(app) ? Cifra.cifrarDados(E.molho, app, col, id, dados) : null,
       progresso: (app, enviado, concluido) => {
         if (!E.aEnviar) return;
         concAgora = concluido;
@@ -1437,6 +1688,11 @@ async function enviarDados() {
       },
     });
     registar('info', `Dados das apps enviados para o Drive: ${r.registos} registo(s), ${r.ficheiros} ficheiro(s)${r.apagados ? `, ${r.apagados} apagado(s)` : ''}.`);
+    if (r.semChave && !E.avisoSemChaveEnvio) {
+      E.avisoSemChaveEnvio = true;
+      registar('aviso', `${r.semChave} registo(s) de apps com cifra ficaram por enviar: este aparelho ainda não tem a chave dos dados.`);
+      aviso('Alguns registos ficaram por enviar: esta app tem a cifra ligada e este aparelho ainda não tem a chave dos dados.', { erro: true, ms: 10000, registo: false });
+    }
     historicoTransf({ dir: 'up', o: `Dados: ${r.registos} registo(s), ${r.ficheiros} ficheiro(s)${r.apagados ? `, ${r.apagados} apagado(s)` : ''}`, bytes: E.aEnviar?.feito || 0, ms: Date.now() - (E.aEnviar?.inicio || Date.now()), ok: true });
     return r.registos + r.ficheiros + r.apagados || 1;
   } catch (e) {
@@ -2083,7 +2339,7 @@ function irPara(sec) {
   E.secAtual = sec;
   $$('#def-nav button[data-sec]').forEach(b => b.classList.toggle('ativo', b.dataset.sec === sec));
   $$('.def-conteudo section').forEach(s => s.classList.toggle('ativo', s.dataset.sec === sec));
-  const f = { drive: desenharDrive, transf: () => { desenharTransf(); desenharHistTransf(); }, seguranca: desenharSeguranca, aspeto: () => aplicarTema(document.documentElement.dataset.tema), aparelhos: desenharAparelhos, aparelho: desenharAparelho, historico: desenharHistorico, sobre: desenharSobre }[sec];
+  const f = { drive: desenharDrive, transf: () => { desenharTransf(); desenharHistTransf(); }, seguranca: desenharSeguranca, aspeto: () => { aplicarTema(document.documentElement.dataset.tema); desenharLetra(); }, aparelhos: desenharAparelhos, cifra: desenharCifra, aparelho: desenharAparelho, historico: desenharHistorico, sobre: desenharSobre }[sec];
   f && f();
 }
 function abrirDefinicoes(sec = 'drive') {
@@ -2108,15 +2364,23 @@ function desenharDrive() {
 }
 function desenharSeguranca() { $('#d-bloq-min').value = String(E.bloquearMin); $('#d-mudar-form').hidden = true; $('#d-elim-form').hidden = true; }
 // Palavra-passe de eliminação (para Eliminar de vez e Repor este aparelho): criar ou mudar
-let elimAtual = null;
+let elimAtual = null, elimComCodigo = false;
+// Esqueceste-te da palavra-passe de eliminação: muda-se com o código de recuperação (fase 6)
+$('#de-esqueci').onclick = () => {
+  elimComCodigo = true;
+  $('#de-atual-rot').textContent = 'Código de recuperação'; $('#de-atual').type = 'text'; $('#de-atual').value = '';
+  $('#de-esqueci').hidden = true; $('#de-atual').focus();
+};
 $('#d-elim').onclick = async () => {
   const f = $('#d-elim-form');
   if (!f.hidden) { f.hidden = true; return; }
   if (!E.online || !Drive.temToken()) { aviso('Para criar ou mudar a palavra-passe de eliminação é preciso internet e ligar ao Drive.', { erro: true, acao: { texto: 'Ligar', fn: () => ligarGoogle() } }); return; }
   let r;
   try { r = await lerCodigoEliminacao(); } catch (e) { tratarErroDrive(e); return; }
-  elimAtual = r.c;
+  elimAtual = r.c; elimComCodigo = false;
   $('#de-atual-l').hidden = !elimAtual;
+  $('#de-atual-rot').textContent = 'Atual'; $('#de-atual').type = 'password';
+  $('#de-esqueci').hidden = !elimAtual;
   $('#de-info').textContent = elimAtual ? 'Escreve a atual e depois a nova (mínimo 6 caracteres, diferente do PIN).' : 'Ainda não tens: cria-a (mínimo 6 caracteres, diferente do PIN).';
   for (const id of ['#de-atual', '#de-p1', '#de-p2']) $(id).value = '';
   $('#erro-elim').textContent = '';
@@ -2127,7 +2391,17 @@ $('#d-elim-ok').onclick = async () => {
   const e = t => { $('#erro-elim').textContent = t; };
   if (Date.now() < elEsperaAte) return e(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
   const p1 = $('#de-p1').value, p2 = $('#de-p2').value;
-  if (elimAtual) {
+  if (elimAtual && elimComCodigo) {
+    e('A verificar o código…');
+    try { const m = await Cifra.usarRecuperacao(await garantirRaiz(), $('#de-atual').value); if (!E.molho) { E.molho = m; await Cifra.guardarMolho(m); } }
+    catch (x) {
+      if (x.code !== 'codigo_errado') return e('Não foi possível: ' + x.message);
+      registar('aviso', 'Código de recuperação errado (palavra-passe de eliminação).');
+      if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return e('O código não está certo. Demasiadas tentativas: espera 1 minuto.'); }
+      return e('O código não está certo.');
+    }
+    elTentativas = 0;
+  } else if (elimAtual) {
     e('A verificar…');
     if (!(await Loja.verificarCom(elimAtual, $('#de-atual').value))) {
       $('#de-atual').value = '';
@@ -2607,7 +2881,7 @@ $('#docs-pasta').onclick = async () => {
 
 // Arquivo automático: cada versão nova do Portal guarda uma cópia de si própria na Documentação
 const FICHEIROS_PORTAL = ['index.html', '404.html', 'README.md', 'versao.json', 'sw.js', 'manifest.webmanifest', 'css/portal.css',
-  'js/main.js', 'js/armazem.js', 'js/cofre.js', 'js/drive.js', 'js/apps.js', 'js/dados.js', 'js/sinc.js', 'js/loja.js', 'js/aparelhos.js', 'js/gavetabd.js', 'js/gaveta.js',
+  'js/main.js', 'js/armazem.js', 'js/cofre.js', 'js/drive.js', 'js/apps.js', 'js/dados.js', 'js/sinc.js', 'js/loja.js', 'js/aparelhos.js', 'js/cifra.js', 'js/gavetabd.js', 'js/gaveta.js',
   'vendor/jszip.min.js', 'vendor/qrcode.js', 'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 let aArquivar = false;
 async function arquivarVersao() {

@@ -2,7 +2,7 @@
 // No Drive:  Portal/apps/<id>/dados/registos/<coleção>/<id>.json   e   Portal/apps/<id>/dados/ficheiros/<nome> (<id>).<ext>
 import * as Drive from './drive.js';
 
-export const V = '2.0';
+export const V = '3.0';
 const BD = () => self.GavetaBD;
 const PARALELO = 4;
 
@@ -59,7 +59,7 @@ async function marcar(loja, chave, ver, driveId, apagar, md5) {
 // Envia tudo o que está pendente, em rondas, até não sobrar nada (o que for chegando entretanto também vai).
 // progresso(app, enviado, concluido): enviado = bytes já enviados nesta sessão (com os ficheiros a meio);
 // concluido = bytes dos ficheiros já acabados (o resto que falta lê-se com contar()).
-export async function enviar(raiz, { sinal, progresso, aparelho, etiquetas } = {}) {
+export async function enviar(raiz, { sinal, progresso, aparelho, etiquetas, cifrar } = {}) {
   let concluido = 0;
   const parcial = new Map();
   const relatar = app => progresso?.(app, concluido + [...parcial.values()].reduce((s, x) => s + x, 0), concluido);
@@ -94,7 +94,7 @@ export async function enviar(raiz, { sinal, progresso, aparelho, etiquetas } = {
     return nomesPorApp.get(app).get(id) || '';
   }
 
-  const res = { registos: 0, ficheiros: 0, apagados: 0 };
+  const res = { registos: 0, ficheiros: 0, apagados: 0, semChave: 0 };
   async function umaTarefa(t) {
     const r = t.r;
     if (r.apagado) {
@@ -103,7 +103,14 @@ export async function enviar(raiz, { sinal, progresso, aparelho, etiquetas } = {
       res.apagados++;
     } else if (t.tipo === 'doc') {
       // "mod" é a hora da alteração: serve para resolver conflitos entre aparelhos (fica a mais recente)
-      const texto = JSON.stringify({ id: r.id, colecao: r.col, dados: r.dados, mod: r.mod, alteradoEm: new Date(r.mod).toISOString(), aparelho: aparelho || null }, null, 1);
+      // fase 6: nas apps com os registos cifrados, "dados" vai fechado em "cifra" (o resto fica legível, para sincronizar)
+      let c = null;
+      if (cifrar) {
+        try { c = await cifrar(r.app, r.col, r.id, r.dados); }
+        catch (e) { if (e.code !== 'sem_chave') throw e; res.semChave = (res.semChave || 0) + 1; concluido += t.n; relatar(r.app); return; }
+      }
+      const base = { id: r.id, colecao: r.col, mod: r.mod, alteradoEm: new Date(r.mod).toISOString(), aparelho: aparelho || null };
+      const texto = JSON.stringify(c ? { ...base, cifra: c } : { ...base, dados: r.dados }, null, 1);
       const bytes = new TextEncoder().encode(texto);
       const md5 = Drive.md5(bytes.buffer);
       const blob = new Blob([bytes], { type: 'application/json' });
@@ -174,4 +181,22 @@ async function marcarEtiqueta(app, id) {
   const r = await BD().req(s.get([app, id]));
   if (r) { r.etiq = 1; s.put(r); }
   await BD().fim(t);
+}
+
+// fase 6: volta a enviar todos os registos de uma app (por exemplo, quando a cifra dessa app é ligada ou desligada)
+export async function reenviarRegistos(app) {
+  const d = await BD().abrir();
+  let n = 0;
+  await new Promise((ok, falha) => {
+    const t = d.transaction('docs', 'readwrite');
+    const s = t.objectStore('docs');
+    s.index('app').openCursor(IDBKeyRange.only(app)).onsuccess = e => {
+      const c = e.target.result; if (!c) return;
+      const r = c.value;
+      if (!r.apagado && !r.pendente) { r.pendente = 1; r.ver = (r.ver || 0) + 1; c.update(r); n++; }
+      c.continue();
+    };
+    t.oncomplete = ok; t.onerror = () => falha(t.error);
+  });
+  return n;
 }

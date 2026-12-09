@@ -1,4 +1,4 @@
-# Portal — LEIA-ME (versão 2.3)
+# Portal — LEIA-ME (versão 3.0)
 
 > Guia completo e ilustrado: os PDFs "Portal - Guias". Este ficheiro é o resumo técnico.
 
@@ -8,6 +8,7 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 | Versão | Data | Título | O que mudou |
 |---|---|---|---|
+| 3.0 | 09/12/2026 | Phase 6: encryption, recovery, new look | Fase 6: cifra e recuperação. Em Definições → Cifra e recuperação, no telemóvel-chave, crias o código de recuperação (24 letras, para guardar em papel; também se pode imprimir ou enviar para um email). A partir daí escolhes, app a app, se os registos ficam cifrados no Drive (AES-GCM 256): quem abrir o Drive com a tua conta não os lê; só os aparelhos aprovados, pelo Portal. Os PDFs ficam sempre normais. Cada aparelho aprovado recebe a chave dos dados fechada só para ele; ao retirar o acesso a um aparelho, a chave é trocada. Telemóvel-chave perdido: outro aparelho assume só com o código de recuperação. Esqueceste o PIN (em todos os aparelhos) ou a palavra-passe de eliminação: mudas com o código de recuperação. Aspeto novo, mais minimalista: cores e logotipo novos, início com saudação e cartões mais limpos, teclado do PIN mais pequeno; tamanho da letra de 50% a 150% em Definições → Aspeto. |
 | 2.3 | 28/11/2026 | Fix false conflict warnings | Corrigido o aviso "Um registo mudou em dois aparelhos" que aparecia ao mudar coisas numa app (ex.: Mala de Viagem) só num aparelho: quando a app voltava a gravar durante um envio, o Portal confundia o próprio envio com outro aparelho. Agora reconhece o que ele próprio enviou; os conflitos verdadeiros continuam a ser avisados. |
 | 2.2 | 28/11/2026 | Phase 5: device approval | Fase 5: telemóvel-chave (Definições → Aparelhos). Um aparelho novo só entra depois de aprovado: QR e código de 6 caracteres (5 minutos, uma vez), aprovação assinada; retirar acesso (o aparelho apaga o que tinha); eliminar de vez noutro aparelho é um pedido ao telemóvel-chave; passar a chave; telemóvel perdido: outro assume com a palavra-passe de eliminação. Documentação: espaço de cada pasta. |
 | 2.1 | 28/11/2026 | Lock closes windows, deletion password | Ao bloquear, fecham-se todas as janelas abertas (as transferências continuam). Definições → Segurança: criar ou mudar a palavra-passe de eliminação. Botões de Repor, Apagar e Eliminar com relevo. Num aparelho novo, o fim da configuração diz só "Bem-vindo ao Portal". |
@@ -45,7 +46,9 @@ O Portal abre e gere as tuas apps (as que fazes nos chats do Claude). Guarda tud
 
 **Na fase 5 (versão 2.2) passou a funcionar:** o telemóvel-chave aprova os aparelhos novos (QR ou código de 5 minutos) e retira o acesso; eliminar de vez noutro aparelho passa por ele.
 
-**Ainda não funciona:** a cifra dos dados e o código de recuperação (fase 6). No browser sem instalar, os dados vêm do Drive em cada sessão e os PDFs quando os abres; não ficam guardados (só o que ainda não foi enviado e o programa das apps).
+**Na fase 6 (versão 3.0) passou a funcionar:** código de recuperação (criado no telemóvel-chave) e cifra dos **registos** no Drive, escolhida app a app; os PDFs ficam sempre normais. PIN, palavra-passe de eliminação e telemóvel-chave perdido recuperam-se com o código. Aspeto novo e tamanho da letra (50–150%).
+
+**Ainda não funciona:** impressão digital e acabamentos (fase 7). No browser sem instalar, os dados vêm do Drive em cada sessão e os PDFs quando os abres; não ficam guardados (só o que ainda não foi enviado e o programa das apps).
 
 ---
 
@@ -73,8 +76,9 @@ Instalas **uma única app** em cada aparelho: o Portal. As tuas apps aparecem de
 **Mais tarde (não é preciso para testar)**
 - [ ] PC: ligar a **Encriptação de dispositivo** (Windows Home) ou o **BitLocker** (Windows Pro), em Definições → Privacidade e segurança
 - [ ] Android e tablet: confirmar que têm bloqueio de ecrã (com isso, a cifra do telemóvel já está ligada)
-- [ ] Fase 6: imprimir o código de recuperação e guardá-lo num sítio seguro
-- [ ] Fase 6: escolher o email de recuperação escondido
+- [ ] Fase 6: criar o código de recuperação no telemóvel-chave (Definições → Cifra e recuperação), escrevê-lo ou imprimi-lo e guardá-lo num sítio seguro
+- [ ] Fase 6: se quiseres, enviá-lo para um email só teu ("Enviar para um email…"; o Portal não guarda o endereço)
+- [ ] Fase 6: escolher as apps com os registos cifrados
 - [ ] Fase 7: impressão digital
 
 ## C. Pôr o Portal na internet (GitHub Pages)
@@ -139,20 +143,20 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 | Acesso ao Google | Sem servidor. A autorização dura 1 hora; quando expira, um toque em **Ligar ao Drive** renova-a. |
 | Sincronização (feita na 1.8) | Primeiro recebe, depois envia: ao entrar, de 30 em 30 s, ao voltar à janela e em "Sincronizar agora" (toque no estado). Só as diferenças (lista de alterações do Drive). Conflitos: fica o mais recente, com aviso no Histórico. Tudo fica no Histórico das transferências. |
 | Apps novas ou atualizadas noutros aparelhos (feito na 1.9) | Aparecem em "No Drive, ainda não neste aparelho" (apps novas) e no cartão ("↓ versão N no Drive"). O Portal **pergunta sempre** antes de transferir. Cada aparelho escolhe a versão ativa (⋯ → Versão ativa). |
-| Cifra (fase 6) | **Todos os dados** das apps ficam cifrados no Drive (registos e ficheiros, PDFs incluídos). Os programas ficam sem cifra. |
-| Recuperação (fase 6) | Telemóvel-chave; código de recuperação impresso; email de recuperação escondido como último recurso. Esquecer o PIN nunca apaga dados. |
+| Cifra (fase 6, 3.0) | Escolhe-se **app a app** (Definições → Cifra e recuperação). Só os **registos** ficam cifrados no Drive (AES-GCM 256, com a app, a coleção e o id do registo como dados associados); os **PDFs e outros ficheiros nunca** se cifram; os programas também não. Uma chave dos dados (com versões), criada no telemóvel-chave e fechada para cada aparelho aprovado (ECDH P-256 + HKDF + AES-GCM) em `Portal/chaves/<id>.key`. A escolha fica em `Portal/chaves/politica.json`. A chave muda ao retirar acesso e quando outro aparelho assume por o telemóvel-chave se ter perdido; as versões antigas continuam a abrir o que já estava cifrado. |
+| Recuperação (fase 6, 3.0) | Código de recuperação de 24 caracteres (6 grupos), mostrado uma vez; imprimir, copiar ou "Enviar para um email…" (abre o programa de email; o endereço não se guarda). No Drive só fica a chave de recuperação fechada pelo código (PBKDF2, 310 000 voltas). Serve para: mudar o PIN (Esqueci-me), mudar a palavra-passe de eliminação, tornar outro aparelho o telemóvel-chave (só com o código, Q11). Sem aparelhos aprovados e sem o código, os registos cifrados não se recuperam. |
 | Gaveta das apps (fase 2) | O Portal imita `window.claude.use("db" \| "assets" \| "downloads")`. Os dados ficam no aparelho e vão para o Drive, só o que mudou, poucos segundos depois. Cada app só vê os seus dados e o seu `localStorage`. |
 | Versão do Portal desatualizada | Com internet, o Portal compara-se com o `versao.json` do GitHub a cada ação (abrir uma app, a Documentação, as definições, enviar para o Drive) e de 5 em 5 minutos (1.8). Quando há versão nova: aviso de 5 segundos, bloqueia e volta ao ecrã principal com a versão nova. Se houver uma mais recente: o PIN deixa entrar, mas as apps, a Documentação, as definições e os envios ficam parados até a versão nova estar instalada. Não há "continuar sem atualizar". Sem internet, entra normalmente. |
 | Juntar e atualizar | Dois botões separados. "Juntar app" é só para apps novas: se a app já existir, avisa e manda-te para "⋯ → Atualizar". "Atualizar" avisa se o ficheiro não parecer da mesma app (tu confirmas). |
 | Versões das apps | Ficam todas guardadas no Drive, cada uma na sua pasta `versoes/vN/`. |
-| Aparelhos (fase 5, 2.2) | Telemóvel-chave escolhido em Definições → Aparelhos (com a palavra-passe de eliminação). Aparelho novo: QR e código de 6 caracteres, 5 minutos, uma vez; aprovação assinada pela chave do telemóvel-chave. Retirar acesso: o aparelho apaga o que tinha guardado. Telemóvel perdido: outro aparelho aprovado assume com a palavra-passe de eliminação (fase 6: código de recuperação). No Drive: `Portal/aparelhos/`. |
+| Aparelhos (fase 5, 2.2) | Telemóvel-chave escolhido em Definições → Aparelhos (com a palavra-passe de eliminação). Aparelho novo: QR e código de 6 caracteres, 5 minutos, uma vez; aprovação assinada pela chave do telemóvel-chave. Retirar acesso: o aparelho apaga o que tinha guardado. Telemóvel perdido: outro aparelho aprovado assume só com o código de recuperação (3.0). No Drive: `Portal/aparelhos/`. |
 | Remover uma app | "Apagar só os dados deste aparelho" (2.0): o programa fica, os dados continuam no Drive. "Apagar a app deste aparelho": programa e dados, só aqui. "Eliminar de vez" (1.9): pede o nome da app e a palavra-passe de eliminação (no Drive só o "resumo"); a pasta vai para o lixo do Drive (30 dias); os outros aparelhos perguntam se a apagam. Desde a 2.2, noutro aparelho é um pedido que o telemóvel-chave aprova. |
 | Versão de cada app | Cada aparelho escolhe a versão ativa de cada app (normalmente a mais recente). |
 | Versão do Portal | Uma só (a do GitHub). Para voltar atrás, envia-se outra vez a versão antiga para o GitHub. Não se escolhe a versão do Portal. As versões antigas ficam arquivadas na secção Documentação (fase 2). |
 | Documentação (feito na 1.5–1.6) | Secção no Portal, atrás do PIN, guardada no Drive (`Portal/documentacao/`): Portal (versões), Guias, Regras, Decisões. Juntar ficheiros e pastas, mudar o nome, apagar (vai para o lixo do Drive, 30 dias). As 4 pastas principais não se apagam. Na pasta Guias, as pastas que juntas ficam como estão; o Portal mantém a pasta "Guias - últimas versões" com uma cópia (feita no próprio Drive) da versão mais recente de cada guia "N - Título (vX).pdf" (1.8). Arquivo automático: cada versão nova do Portal guarda-se sozinha em Portal (versões). |
 | Dados de cada app (feito na 1.5) | Cada app tem o seu próprio `localStorage`, separado das outras. |
 | Regras para apps | Ficam dentro do Portal, guardadas no teu Drive (não no GitHub), escondidas atrás de uma palavra-passe, para ver e descarregar (fase 2). |
-| Temas | Original, Claro e Escuro, em Definições → Aspeto (feito na 1.2). |
+| Temas e aspeto | Original, Claro e Escuro, em Definições → Aspeto (feito na 1.2). Na 3.0: aspeto mais simples, logótipo novo (o arco, azul-tinta e coral) e tamanho da letra de 50% a 150% (guardado em cada aparelho; vale também dentro das apps). |
 | Modos dos aparelhos | No browser (sem instalar): só com internet; os programas ficam em cache para abrir mais depressa, os dados não ficam guardados. Instalado no PC: guarda numa pasta que escolhes, com avisos se ela mudar de sítio. Instalado no Android: guarda no telemóvel. Todas as transferências se veem e podem ser canceladas ou retomadas. |
 | Formato das apps | Ficheiro "Regras para apps do Portal": juntar a cada chat de app. |
 | Para mais tarde | Impressão digital, cifra dos dados guardados no aparelho, BitLocker. |
@@ -160,8 +164,9 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 ## G. Coisas a saber
 
 - **Não mexas à mão na pasta `Portal` do Drive.** O Portal só vê o que ele próprio criou.
-- **Esqueceste-te do PIN?** **Esqueci-me** repõe só esse aparelho (o que está no Drive fica), mas para voltar a entrar precisas do mesmo PIN, porque é único. A recuperação a sério chega na fase 6. Desde a 2.0, repor um aparelho pede REPOR e a palavra-passe de eliminação (sem internet, usa a cópia guardada no aparelho).
-- **Palavra-passe de eliminação:** pedida para Eliminar de vez e para Repor este aparelho; cria-se ou muda-se em Definições → Segurança (no Drive fica só o "resumo"). A recuperação pelo email chega na fase 6.
+- **Esqueceste-te do PIN?** No ecrã do PIN: **Esqueci-me → Mudar o PIN com o código de recuperação** (3.0); o PIN novo vale em todos os aparelhos. Sem o código, só podes repor esse aparelho, e para voltar a entrar precisas do mesmo PIN. Repor um aparelho pede REPOR e a palavra-passe de eliminação.
+- **Palavra-passe de eliminação:** pedida para Eliminar de vez, Repor este aparelho, escolher o telemóvel-chave e criar o código de recuperação; cria-se ou muda-se em Definições → Segurança (no Drive fica só o "resumo"). Esquecida: "Não sei a atual" e o código de recuperação (3.0).
+- **Ícone do Portal instalado:** depois da 3.0, o ícone do ecrã principal pode demorar a mudar (o Android só o atualiza de vez em quando); dentro do Portal, o logótipo novo aparece logo.
 - **"Pausar envios" só para os envios (decidido).** O aparelho continua a receber do Drive. Para testar um conflito, desliga a internet num dos aparelhos.
 - **Espaço:** o browser só liberta de vez o espaço do que foi apagado quando o Portal deixa de estar aberto (fecha todas as janelas). Definições → Este aparelho mostra a conta.
 - **Depois de atualizar para a 1.4, abre primeiro o PC:** o PIN do PC passa a ser o PIN único. Os outros aparelhos adotam-no a seguir.
@@ -185,6 +190,8 @@ Se algo falhar, diz-me o número do teste e o que apareceu no ecrã.
 | `js/sinc.js` | recebe do Drive os dados mudados noutros aparelhos (fase 3) |
 | `js/loja.js` | apps que estão no Drive: transferir, versões, eliminar de vez (fase 4) |
 | `js/aparelhos.js` | chave de cada aparelho, telemóvel-chave, aprovar e retirar acesso (fase 5) |
+| `js/cifra.js` | chave dos dados, cifra dos registos, código de recuperação (fase 6) |
+| `manifest.webmanifest` | nome, cores e ícones do Portal instalado |
 | `versao.json` | a versão publicada (o Portal compara-se com ela para saber se está desatualizado) |
 | `js/armazem.js` | base de dados local (IndexedDB) |
 | `vendor/jszip.min.js` | abrir ficheiros .zip |

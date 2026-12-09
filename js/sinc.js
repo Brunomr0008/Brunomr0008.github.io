@@ -4,7 +4,7 @@
 // Conflitos (o mesmo registo mudado em dois aparelhos): fica a alteração mais recente, e o Portal avisa.
 import * as Drive from './drive.js';
 
-export const V = '2.3';
+export const V = '3.0';
 const BD = () => self.GavetaBD;
 const PASTA = 'application/vnd.google-apps.folder';
 const PARALELO = 6;
@@ -43,6 +43,14 @@ async function emParalelo(lista, fn, sinal) {
 // Um registo: lê o JSON e decide (conflitos: fica o mais recente)
 async function aplicarRegisto(app, col, id, f, ctx) {
   const json = await Drive.lerJSON(f.id);
+  // fase 6: registo cifrado no Drive: decifra com a chave dos dados (se este aparelho a tiver)
+  if (json.cifra) {
+    if (!ctx.decifrar) { ctx.res.semChave++; return; }
+    try { json.dados = await ctx.decifrar(app, col, id, json.cifra); }
+    catch (e) { ctx.res.semChave++; if (e.code !== 'sem_chave' && e.code !== 'nao_decifra') throw e; return; }
+  }
+  // se a forma no Drive (cifrado ou não) não é a que a app pede agora, este aparelho volta a enviá-lo da forma certa
+  const corrigir = !!(ctx.politica && ctx.podeCifrar && ctx.politica(app) !== !!json.cifra);
   const remMod = +json.mod || Date.parse(json.alteradoEm) || Date.parse(f.modifiedTime) || 0;
   const d = await BD().abrir();
   const t = d.transaction('docs', 'readwrite');
@@ -59,6 +67,12 @@ async function aplicarRegisto(app, col, id, f, ctx) {
     await BD().fim(t);
     return;
   }
+  // o mesmo conteúdo, com a mesma hora (por exemplo, dois aparelhos a enviar outra vez os registos ao ligar a cifra): não é conflito
+  if (local && local.pendente && (local.mod || 0) === remMod && JSON.stringify(local.dados ?? {}) === JSON.stringify(json.dados ?? {})) {
+    local.driveId = f.id; local.md5 = f.md5Checksum || local.md5; local.pendente = corrigir ? 1 : 0; s.put(local);
+    await BD().fim(t);
+    return;
+  }
   if (local && local.pendente) {
     if ((local.mod || 0) >= remMod) {
       // ganha este aparelho: guarda a referência do Drive, e o envio seguinte escreve por cima
@@ -69,7 +83,7 @@ async function aplicarRegisto(app, col, id, f, ctx) {
     }
     ctx.res.conflitos.push({ app, col, id, ganhou: 'outro aparelho' });
   }
-  s.put({ app, col, id, dados: json.dados ?? {}, apagado: false, ver: (local?.ver || 0) + 1, mod: remMod, criado: local?.criado || remMod, pendente: 0, driveId: f.id, md5: f.md5Checksum || null });
+  s.put({ app, col, id, dados: json.dados ?? {}, apagado: false, ver: (local?.ver || 0) + 1, mod: remMod, criado: local?.criado || remMod, pendente: corrigir ? 1 : 0, driveId: f.id, md5: f.md5Checksum || null });
   await BD().fim(t);
   ctx.res.registos++; ctx.res.bytes += +f.size || 0;
   ctx.mudou.add(app);
@@ -161,10 +175,10 @@ async function varrer(raiz, app, est, ctx) {
 
 /* ---------------- receber ---------------- */
 // apps: ids das apps instaladas neste aparelho. estado: o que ficou guardado da última vez (marca do Drive e pastas conhecidas).
-export async function receber(raiz, apps, { estado, gravar, progresso, sinal, aparelho } = {}) {
+export async function receber(raiz, apps, { estado, gravar, progresso, sinal, aparelho, decifrar, politica, podeCifrar } = {}) {
   const est = estado && estado.marca ? estado : { marca: null, pastas: {}, apps: [] };
   est.pastas = est.pastas || {}; est.apps = est.apps || [];
-  const ctx = { res: { registos: 0, ficheiros: 0, apagados: 0, conflitos: [], bytes: 0 }, mudou: new Set(), total: 0, feito: 0, semNome: 0, sinal, aparelho,
+  const ctx = { res: { registos: 0, ficheiros: 0, apagados: 0, conflitos: [], bytes: 0, semChave: 0 }, mudou: new Set(), total: 0, feito: 0, semNome: 0, sinal, aparelho, decifrar, politica, podeCifrar,
     relatar: () => progresso?.(ctx.feito, ctx.total) };
   const novas = apps.filter(a => !est.apps.includes(a));
   if (!est.marca || novas.length) {

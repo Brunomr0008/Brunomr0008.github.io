@@ -7,8 +7,9 @@
 import * as Drive from './drive.js';
 import * as A from './armazem.js';
 import qrcode from '../vendor/qrcode.js';
+import { chaveDoAparelho } from './cifra.js';
 
-export const V = '2.2';
+export const V = '3.0';
 const VALIDADE = 5 * 60 * 1000;                       // um código de aprovação vale 5 minutos
 const LETRAS = 'ACDEFGHJKLMNPQRTUVWXY34679';          // sem letras e algarismos que se confundem (O/0, I/1, S/5, B/8…)
 const ALG = { name: 'ECDSA', namedCurve: 'P-256' };
@@ -74,6 +75,8 @@ export async function registarEste(raiz, { id, ident, desc, nome, pedido, limpar
     ...atual, id, nome: nome || atual.nome || desc.nomeSugerido, tipo: desc.tipo, so: desc.so, browser: desc.browser, instalado: desc.instalado,
     chavePublica: ident.publica, impressao: ident.impressao, criadoEm: atual.criadoEm || new Date().toISOString(), ultimoAcesso: new Date().toISOString(),
   };
+  // fase 6: a chave pública de cifra deste aparelho (para lhe fecharem a chave dos dados)
+  try { ficha.chaveCifra = (await chaveDoAparelho()).publica; } catch (e) {}
   if (pedido) ficha.pedido = pedido;
   if (limparPedido) delete ficha.pedido;
   await Drive.escreverJSON(id + '.json', p, ficha);
