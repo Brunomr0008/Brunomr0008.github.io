@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f8">
 <meta name="color-scheme" content="light dark">
-<meta name="portal-versao" content="3.2">
+<meta name="portal-versao" content="3.3">
 <script>try{document.documentElement.dataset.tema=localStorage.getItem('portal:tema')||'original'}catch(e){document.documentElement.dataset.tema='original'}</script>
 <title>Portal</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -160,13 +160,13 @@
   </div>
 </section>
 
-<!-- ============ Fase 5: este aparelho precisa de ser aprovado pelo telemóvel-chave ============ -->
+<!-- ============ Fase 5: este aparelho precisa de ser aprovado pelo master device ============ -->
 <section id="ecra-pedido" class="ecra centro sobreposto" hidden>
   <div class="painel">
     <img src="/icons/favicon.svg" alt="" class="logo">
     <div id="pd-pedir">
       <h1>Este aparelho precisa de ser aprovado</h1>
-      <p class="suave" id="pd-txt">No telemóvel-chave: Definições → Este aparelho → <b>Aprovar um aparelho</b> e lê este QR (ou escreve o código).</p>
+      <p class="suave" id="pd-txt">No master device: Definições → Este aparelho → <b>Aprovar um aparelho</b> e lê este QR (ou escreve o código).</p>
       <div class="qr" id="pd-qr"></div>
       <p class="codigo-grande" id="pd-codigo">— — —</p>
       <p class="suave curto" id="pd-validade"></p>
@@ -176,13 +176,13 @@
     </div>
     <div id="pd-retirado" hidden>
       <h1>Este aparelho deixou de ter acesso</h1>
-      <p class="suave">O telemóvel-chave retirou o acesso a este aparelho. O que o Portal tinha guardado aqui foi apagado; o Google Drive fica como está.</p>
+      <p class="suave">O master device retirou o acesso a este aparelho. O que o Portal tinha guardado aqui foi apagado; o Google Drive fica como está.</p>
       <div class="linha-btns centro"><button class="btn primario" type="button" id="pd-recomecar">Começar de novo</button></div>
     </div>
   </div>
 </section>
 
-<!-- ============ Aprovar um aparelho (só no telemóvel-chave) ============ -->
+<!-- ============ Aprovar um aparelho (só no master device) ============ -->
 <dialog id="dlg-aprovar" class="dialogo">
   <form class="dlg-corpo" id="form-aprovar" autocomplete="off">
     <h2>Aprovar um aparelho</h2>
@@ -204,10 +204,10 @@
   </form>
 </dialog>
 
-<!-- ============ Tornar este aparelho o telemóvel-chave ============ -->
+<!-- ============ Tornar este aparelho o master device ============ -->
 <dialog id="dlg-tornar" class="dialogo">
   <form class="dlg-corpo" id="form-tornar" autocomplete="off">
-    <h2 id="tc-titulo">Tornar este aparelho o telemóvel-chave</h2>
+    <h2 id="tc-titulo">Tornar este aparelho o master device</h2>
     <div class="caixa-aviso" id="tc-texto"></div>
     <p class="suave curto" id="tc-rot-lista">Estes aparelhos já usam o Portal. Os marcados continuam a entrar; os outros vão ter de ser aprovados.</p>
     <ul id="tc-lista" class="lista-simples"></ul>
@@ -473,22 +473,24 @@
         <p class="suave" id="ap-info">A ler os aparelhos no Drive…</p>
         <div class="linha-btns">
           <button class="btn primario" type="button" id="ap-aprovar" hidden>Aprovar um aparelho (QR ou código)</button>
-          <button class="btn" type="button" id="ap-tornar" hidden>Tornar este aparelho o telemóvel-chave…</button>
-          <button class="btn" type="button" id="ap-passar" hidden>Passar a chave para outro aparelho…</button>
+          <button class="btn" type="button" id="ap-tornar" hidden>Tornar este aparelho o master device…</button>
+          <button class="btn" type="button" id="ap-passar" hidden>Passar o master device para outro aparelho…</button>
           <button class="btn" type="button" id="ap-nome">Mudar o nome deste aparelho</button>
         </div>
         <div id="ap-nome-form" class="sub" hidden>
           <label><span>Nome deste aparelho</span><input id="ap-nome-in" maxlength="50"></label>
+          <p class="suave curto" id="ap-nome-estado" aria-live="polite"></p>
           <div class="linha-btns"><button class="btn primario" type="button" id="ap-nome-ok">Guardar</button></div>
         </div>
         <div id="ap-passar-form" class="sub" hidden>
-          <label><span>Passar a chave para</span><select id="ap-passar-sel"></select></label>
-          <p class="suave curto">O outro aparelho passa a ser o telemóvel-chave quando abrir o Portal. Este continua aprovado.</p>
-          <div class="linha-btns"><button class="btn primario" type="button" id="ap-passar-ok">Passar a chave</button></div>
+          <label><span>Passar o master device para</span><select id="ap-passar-sel"></select></label>
+          <p class="suave curto">O outro aparelho passa a ser o master device quando abrir o Portal. Este continua aprovado.</p>
+          <div class="linha-btns"><button class="btn primario" type="button" id="ap-passar-ok">Passar</button></div>
         </div>
         <ul id="ap-lista" class="lista-simples aparelhos"></ul>
         <h3>Repor este aparelho</h3>
         <p class="suave curto">Apaga tudo o que o Portal guardou aqui. O Drive fica; o que não foi enviado perde-se.</p>
+        <p class="suave curto" id="d-repor-nota" hidden>Este é o master device: não se pode repor. Primeiro passa o master device para outro aparelho.</p>
         <div class="linha-btns"><button class="btn texto perigo" type="button" id="d-repor">Repor este aparelho…</button></div>
       </section>
 
@@ -517,7 +519,7 @@
           <button class="btn primario" type="button" id="d-mudar-ok">Guardar</button>
         </div>
         <h3>Palavra-passe de eliminação</h3>
-        <p class="suave curto">Para Eliminar de vez, Repor e escolher o telemóvel-chave.</p>
+        <p class="suave curto">Para Eliminar de vez, Repor e escolher o master device.</p>
         <div class="linha-btns"><button class="btn" type="button" id="d-elim">Criar a palavra-passe de eliminação</button></div>
         <div id="d-elim-form" class="sub" hidden>
           <p class="suave curto" id="de-info"></p>
@@ -544,7 +546,7 @@
         <p class="suave curto" id="cf-quem"></p>
         <ul id="cf-apps" class="lista-simples cifra-apps"></ul>
         <h3>Código de recuperação</h3>
-        <p class="suave curto">24 letras, para guardar em papel. Recupera o PIN, a palavra-passe e o telemóvel-chave.</p>
+        <p class="suave curto">24 letras, para guardar em papel. Recupera o PIN, a palavra-passe e o master device.</p>
         <p class="curto" id="cf-rec"></p>
         <div class="linha-btns"><button class="btn primario" type="button" id="cf-criar">Criar o código de recuperação…</button></div>
         <h3>Email de recuperação</h3>

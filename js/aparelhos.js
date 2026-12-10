@@ -1,15 +1,15 @@
-// aparelhos.js — fase 5: identidade de cada aparelho, telemóvel-chave, aprovar e retirar acesso.
+// aparelhos.js — fase 5: identidade de cada aparelho, master device, aprovar e retirar acesso.
 // No Drive, em Portal/aparelhos/:
 //   <id>.json         escrito só pelo próprio aparelho: nome, tipo, browser, chave pública, último acesso e o pedido de aprovação
-//   <id>.estado.json  escrito só pelo telemóvel-chave: aprovado / retirado / recusado, assinado com a chave dele
-//   chave.json        quem é o telemóvel-chave (id e chave pública)
-//   pedidos/          pedidos de outros aparelhos para o telemóvel-chave (por exemplo, eliminar uma app de vez)
+//   <id>.estado.json  escrito só pelo master device: aprovado / retirado / recusado, assinado com a chave dele
+//   chave.json        quem é o master device (id e chave pública)
+//   pedidos/          pedidos de outros aparelhos para o master device (por exemplo, eliminar uma app de vez)
 import * as Drive from './drive.js';
 import * as A from './armazem.js';
 import qrcode from '../vendor/qrcode.js';
 import { chaveDoAparelho } from './cifra.js';
 
-export const V = '3.0';
+export const V = '3.3';
 const VALIDADE = 5 * 60 * 1000;                       // um código de aprovação vale 5 minutos
 const LETRAS = 'ACDEFGHJKLMNPQRTUVWXY34679';          // sem letras e algarismos que se confundem (O/0, I/1, S/5, B/8…)
 const ALG = { name: 'ECDSA', namedCurve: 'P-256' };
@@ -36,16 +36,49 @@ export async function identidade() {
   }
   return k;
 }
-// O que é este aparelho (para o nome e para o telemóvel-chave saber o que está a aprovar)
-export function descrever(instalado) {
+// O que é este aparelho (para o nome e para o master device saber o que está a aprovar)
+// 3.3: um tablet Android com "site para computador" (por exemplo, OnePlus Pad) diz que é Linux: o ecrã tátil denuncia-o
+const tatil = () => { try { return (navigator.maxTouchPoints || 0) > 1 && matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
+export function descrever(instalado, extra = {}) {
   const ua = navigator.userAgent || '';
-  const so = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Outro';
-  const movel = /Mobi|iPhone|iPod/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
-  const tablet = !movel && (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)));
+  let so = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'Mac' : /CrOS/i.test(ua) ? 'ChromeOS' : /Linux/i.test(ua) ? 'Linux' : 'Outro';
+  let movel = /Mobi|iPhone|iPod/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
+  let tablet = !movel && (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)));
+  if (so === 'Linux' && tatil()) { so = 'Android'; tablet = !movel; }          // Android a pedir o site para computador
+  if (so === 'Mac' && tatil()) { so = 'iOS'; tablet = true; movel = false; }    // iPad (o iPadOS diz que é um Mac)
+  if (extra.so) so = extra.so;
+  if (extra.tipo === 'Tablet') { tablet = true; movel = false; } else if (extra.tipo === 'Telemóvel') { movel = true; tablet = false; }
   const tipo = movel ? 'Telemóvel' : tablet ? 'Tablet' : 'PC';
   const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-  return { tipo, so, browser, instalado: !!instalado, nomeSugerido: `${tipo} ${so} · ${browser}${instalado ? ' (instalado)' : ''}` };
+  const soVer = extra.soVer ? `${so} ${extra.soVer}` : so;
+  const quem = extra.modelo ? `${extra.marca ? extra.marca + ' ' : ''}${extra.modelo}` : '';
+  return { tipo, so, soVer, browser, marca: extra.marca || '', modelo: extra.modelo || '', instalado: !!instalado,
+    nomeSugerido: `${quem || tipo} · ${soVer} · ${browser}${instalado ? ' (instalado)' : ''}` };
 }
+// A marca de alguns modelos (o browser só dá o código do modelo, e só no Android)
+const MARCAS = [[/^OPD/i, 'OnePlus'], [/^CPH/i, 'OPPO/OnePlus'], [/^PH[A-Z]\d/i, 'OPPO'], [/^RMX/i, 'realme'], [/^(LE|KB|NE|PJ[A-Z]|PG[A-Z]|IN|HD|GM)\d/i, 'OnePlus'], [/^SM-/i, 'Samsung'], [/^Pixel/i, 'Google'],
+  [/^(M\d{4}|\d{4,5}[A-Z]{2,}|Redmi|POCO|Mi )/i, 'Xiaomi'], [/^(moto|XT\d)/i, 'Motorola'], [/^(Nokia|TA-)/i, 'Nokia'], [/^(HUAWEI|[A-Z]{3}-[A-Z]\d)/i, 'Huawei'], [/^(V\d{4}|vivo)/i, 'vivo'], [/^(Lenovo|TB-)/i, 'Lenovo']];
+// 3.3: mais pormenor quando o browser o dá (Chrome e Edge): modelo do Android, Windows 10 ou 11, telemóvel ou tablet
+export async function descreverMais(instalado) {
+  const extra = {};
+  try {
+    const d = navigator.userAgentData;
+    if (d?.getHighEntropyValues) {
+      const h = await d.getHighEntropyValues(['model', 'platform', 'platformVersion', 'formFactors']);
+      const SO = { Android: 'Android', Windows: 'Windows', macOS: 'Mac', 'Chrome OS': 'ChromeOS', ChromeOS: 'ChromeOS', iOS: 'iOS' };
+      if (SO[h.platform]) extra.so = SO[h.platform];
+      const modelo = String(h.model || '').trim();
+      if (modelo && modelo !== 'K') { extra.modelo = /^OPD\d/i.test(modelo) ? `Pad (${modelo})` : modelo; extra.marca = (MARCAS.find(([r]) => r.test(modelo)) || [])[1] || ''; if (extra.marca && modelo.toLowerCase().startsWith(extra.marca.toLowerCase())) extra.marca = ''; }
+      if (h.platform === 'Windows') { const maior = parseInt(h.platformVersion, 10); if (maior >= 13) extra.soVer = '11'; else if (maior > 0) extra.soVer = '10'; }
+      const ff = (h.formFactors || []).map(x => String(x).toLowerCase());
+      if (ff.includes('tablet')) extra.tipo = 'Tablet'; else if (ff.includes('mobile')) extra.tipo = 'Telemóvel';
+      if (extra.so === 'Android' && !extra.tipo && !d.mobile) extra.tipo = 'Tablet';
+    }
+  } catch (e) {}
+  return descrever(instalado, extra);
+}
+// O nome que o Portal deu sozinho (para o atualizar quando passa a saber mais do aparelho)
+const pareceAuto = (nome, f) => !nome || /^(PC|Tablet|Telemóvel) (Android|iOS|Windows|Mac|Linux|ChromeOS|Outro) · /.test(nome) || (f?.nomeAuto && nome === f.nomeAuto);
 
 /* ---------- assinaturas ---------- */
 const CAMPOS = ['id', 'impressao', 'estado', 'em', 'por', 'nonce'];
@@ -71,16 +104,26 @@ export async function lerChave(raiz) { return lerFich(await pastaAparelhos(raiz)
 export async function registarEste(raiz, { id, ident, desc, nome, pedido, limparPedido } = {}) {
   const p = await pastaAparelhos(raiz);
   const atual = (await lerFich(p, id + '.json')) || {};
+  const auto = !nome && pareceAuto(atual.nome, atual);
   const ficha = {
-    ...atual, id, nome: nome || atual.nome || desc.nomeSugerido, tipo: desc.tipo, so: desc.so, browser: desc.browser, instalado: desc.instalado,
+    ...atual, id, nome: nome || (auto ? desc.nomeSugerido : atual.nome), tipo: desc.tipo, so: desc.so, soVer: desc.soVer || desc.so, marca: desc.marca || '', modelo: desc.modelo || '',
+    browser: desc.browser, instalado: desc.instalado,
     chavePublica: ident.publica, impressao: ident.impressao, criadoEm: atual.criadoEm || new Date().toISOString(), ultimoAcesso: new Date().toISOString(),
   };
+  if (nome) delete ficha.nomeAuto; else if (auto) ficha.nomeAuto = ficha.nome;
   // fase 6: a chave pública de cifra deste aparelho (para lhe fecharem a chave dos dados)
   try { ficha.chaveCifra = (await chaveDoAparelho()).publica; } catch (e) {}
   if (pedido) ficha.pedido = pedido;
   if (limparPedido) delete ficha.pedido;
   await Drive.escreverJSON(id + '.json', p, ficha);
   return ficha;
+}
+// 3.3: tirar um aparelho da lista (a ficha, o estado e a chave dos dados dele). Usado por "Repor este aparelho"
+// (o próprio aparelho sai) e por "Remover da lista" no master device.
+export async function tirarDaLista(raiz, id) {
+  const p = await pastaAparelhos(raiz);
+  for (const nome of [id + '.json', id + '.estado.json']) for (const f of await Drive.procurar(nome, p, false)) await Drive.paraOLixo(f.id);
+  try { const c = await Drive.pasta('chaves', raiz); for (const f of await Drive.procurar(id + '.key', c, false)) await Drive.paraOLixo(f.id); } catch (e) {}
 }
 
 // Pedido de aprovação novo: código de 6 caracteres, válido 5 minutos, só serve uma vez
@@ -97,14 +140,14 @@ export async function novoPedido(raiz, { id, ident, desc }) {
   await registarEste(raiz, { id, ident, desc, pedido });
   return { codigo, nonce, expira };
 }
-// O que vai no QR: um endereço do Portal que o telemóvel-chave abre (também com a câmara normal do telemóvel)
+// O que vai no QR: um endereço do Portal que o master device abre (também com a câmara normal do telemóvel)
 export const textoQR = (id, codigo) => `${location.origin}/#aprovar=${encodeURIComponent(id)}.${codigo}`;
 export function qrSVG(texto, cel = 5) {
   const q = qrcode(0, 'M'); q.addData(texto); q.make();
   return q.createSvgTag({ cellSize: cel, margin: 3, scalable: true });
 }
 
-// Lista todos os aparelhos: fichas + estados (com a assinatura verificada contra o telemóvel-chave)
+// Lista todos os aparelhos: fichas + estados (com a assinatura verificada contra o master device)
 export async function listar(raiz) {
   const p = await pastaAparelhos(raiz);
   const fichs = await Drive.listar(p);
@@ -114,11 +157,13 @@ export async function listar(raiz) {
     const m = f.name.match(/^(.+?)(\.estado)?\.json$/);
     if (!m || f.name === 'chave.json' || f.mimeType === 'application/vnd.google-apps.folder') continue;
     const x = porId.get(m[1]) || { id: m[1] };
-    if (m[2]) x.estadoId = f.id; else x.fichaId = f.id;
+    const k = m[2] ? 'estado' : 'ficha';   // 3.3: se houver cópias repetidas, vale a mais recente
+    if (!x[k] || (f.modifiedTime || '') > (x[k].modifiedTime || '')) x[k] = f;
     porId.set(m[1], x);
   }
   const out = [];
   for (const x of porId.values()) {
+    x.fichaId = x.ficha?.id; x.estadoId = x.estado?.id;
     if (!x.fichaId) continue;
     let ficha = null, est = null;
     try { ficha = await Drive.lerJSON(x.fichaId); } catch (e) { if (e.code === 'sem_token' || e.code === 'rede') throw e; continue; }
@@ -129,14 +174,14 @@ export async function listar(raiz) {
   return { aparelhos: out.sort((a, b) => (b.ultimoAcesso || '').localeCompare(a.ultimoAcesso || '')), chave };
 }
 async function estadoValido(est, ficha, chave) {
-  if (!chave) return 'livre';                                   // ainda não há telemóvel-chave: entra quem tem a conta e o PIN
+  if (!chave) return 'livre';                                   // ainda não há master device: entra quem tem a conta e o PIN
   if (!est || est.id !== ficha.id || est.impressao !== ficha.impressao) return 'pendente';
-  // vale a assinatura do telemóvel-chave atual (ou do anterior, enquanto o novo ainda não assinou outra vez)
+  // vale a assinatura do master device atual (ou do anterior, enquanto o novo ainda não assinou outra vez)
   const ok = (await verificarAss(chave.chavePublica, est, est.assinatura)) || (chave.anterior?.chavePublica && await verificarAss(chave.anterior.chavePublica, est, est.assinatura));
   if (!ok) return 'pendente';
   return est.estado;                                            // aprovado / retirado / recusado
 }
-// O estado deste aparelho: 'livre' (sem telemóvel-chave), 'aprovado', 'pendente', 'recusado' ou 'retirado'
+// O estado deste aparelho: 'livre' (sem master device), 'aprovado', 'pendente', 'recusado' ou 'retirado'
 export async function estadoDeste(raiz, { id, ident }) {
   const p = await pastaAparelhos(raiz);
   const chave = await lerChave(raiz);
@@ -147,7 +192,7 @@ export async function estadoDeste(raiz, { id, ident }) {
   return { estado: await estadoValido(est, { id, impressao: ident.impressao }, chave), chave, est };
 }
 
-/* ---------- só no telemóvel-chave ---------- */
+/* ---------- só no master device ---------- */
 async function escreverEstado(raiz, { alvo, estado, nonce, eu, ident }) {
   const p = await pastaAparelhos(raiz);
   const o = { id: alvo.id, impressao: alvo.impressao, estado, em: new Date().toISOString(), por: eu, nonce: nonce || null };
@@ -175,8 +220,8 @@ export async function aprovar(raiz, alvo, { eu, ident }) { return escreverEstado
 export async function recusar(raiz, alvo, { eu, ident }) { return escreverEstado(raiz, { alvo, estado: 'recusado', nonce: alvo.pedido?.nonce, eu, ident }); }
 export async function retirar(raiz, alvo, { eu, ident }) { return escreverEstado(raiz, { alvo, estado: 'retirado', eu, ident }); }
 
-// Este aparelho passa a ser o telemóvel-chave. "manter": aparelhos que continuam aprovados (assinados de novo com a chave nova);
-// se não for indicado, ficam os que estavam aprovados. "retirarAntigo": o telemóvel-chave antigo perde o acesso (por exemplo, perdeu-se).
+// Este aparelho passa a ser o master device. "manter": aparelhos que continuam aprovados (assinados de novo com a chave nova);
+// se não for indicado, ficam os que estavam aprovados. "retirarAntigo": o master device antigo perde o acesso (por exemplo, perdeu-se).
 export async function tornarChave(raiz, { id, ident, desc, nome, manter = null, retirarAntigo = false }) {
   const p = await pastaAparelhos(raiz);
   await registarEste(raiz, { id, ident, desc, nome, limparPedido: true });
@@ -201,7 +246,7 @@ export async function passarChave(raiz, alvo, { eu, ident, nome }) {
     anterior: { aparelho: eu, nome, chavePublica: ident.publica } });
 }
 
-/* ---------- pedidos para o telemóvel-chave (eliminar uma app de vez noutro aparelho) ---------- */
+/* ---------- pedidos para o master device (eliminar uma app de vez noutro aparelho) ---------- */
 async function pastaPedidos(raiz) { return Drive.pasta('pedidos', await pastaAparelhos(raiz)); }
 export async function pedirEliminar(raiz, { app, nome, eu, nomeAparelho }) {
   const p = await pastaPedidos(raiz);

@@ -1,6 +1,6 @@
 // drive.js — Google Drive (só a permissão drive.file: o Portal vê apenas o que ele próprio cria)
 
-export const V = '2.0';
+export const V = '3.3';
 export const ESCOPO = 'https://www.googleapis.com/auth/drive.file';
 const API = 'https://www.googleapis.com/drive/v3';
 const UP = 'https://www.googleapis.com/upload/drive/v3';
@@ -78,7 +78,9 @@ async function pedido(url, opcoes = {}) {
   if (opcoes.signal?.aborted) throw erro('cancelado', 'Cancelado.');
   let r;
   try {
-    r = await fetch(url, { ...opcoes, headers: { ...(opcoes.headers || {}), Authorization: 'Bearer ' + token } });
+    // 3.3: leituras sempre frescas (sem a cache do browser): o que se acabou de escrever lê-se logo
+    const fresco = !opcoes.method || opcoes.method === 'GET' ? { cache: 'no-store' } : {};
+    r = await fetch(url, { ...fresco, ...opcoes, headers: { ...(opcoes.headers || {}), Authorization: 'Bearer ' + token } });
   } catch (e) {
     if (e.name === 'AbortError') throw erro('cancelado', 'Cancelado.');
     throw erro('rede', 'Sem ligação ao Google Drive.');
@@ -111,9 +113,20 @@ export async function criarPasta(nome, pai) {
 }
 
 // Devolve o id da pasta (cria se não existir)
-export async function pasta(nome, pai) {
-  const f = await procurar(nome, pai, true);
-  return f.length ? f[0].id : criarPasta(nome, pai);
+// 3.3: uma coisa de cada vez para o mesmo nome e pasta (dois pedidos ao mesmo tempo criavam ficheiros ou pastas repetidos)
+const vez = new Map();
+function aVez(chave, fn) {
+  const antes = vez.get(chave) || Promise.resolve();
+  const p = antes.catch(() => {}).then(fn);
+  const fim = p.catch(() => {}); vez.set(chave, fim);
+  fim.then(() => { if (vez.get(chave) === fim) vez.delete(chave); });
+  return p;
+}
+export function pasta(nome, pai) {
+  return aVez('p|' + pai + '|' + nome, async () => {
+    const f = await procurar(nome, pai, true);
+    return f.length ? f[0].id : criarPasta(nome, pai);
+  });
 }
 
 // Envio com XMLHttpRequest: dá o progresso dentro de cada ficheiro e pode ser cancelado
@@ -224,11 +237,16 @@ export async function lerBlob(id, { progresso, sinal, tamanho } = {}) {
   return new Blob(partes, { type: tipo });
 }
 
-export async function escreverJSON(nome, pai, obj) {
-  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-  const f = await procurar(nome, pai, false);
-  if (f.length) { await mudarConteudo(f[0].id, blob, 'application/json'); return f[0].id; }
-  return criarFicheiro(nome, pai, blob, 'application/json');
+export function escreverJSON(nome, pai, obj) {
+  return aVez('f|' + pai + '|' + nome, async () => {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const f = await procurar(nome, pai, false);
+    if (!f.length) return criarFicheiro(nome, pai, blob, 'application/json');
+    await mudarConteudo(f[0].id, blob, 'application/json');
+    // 3.3: se havia cópias repetidas (de versões antigas), ficam só uma: as outras vão para o lixo do Drive
+    for (const x of f.slice(1)) { try { await paraOLixo(x.id); } catch (e) {} }
+    return f[0].id;
+  });
 }
 
 export async function mexer(id, { nome, novoPai, paiAntigo } = {}) {

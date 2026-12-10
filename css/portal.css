@@ -1,6 +1,6 @@
 /* Portal — estilos */
 :root{
-  --portal-versao:"3.2";
+  --portal-versao:"3.3";
   --raio:1rem;
   font-family:"Inter","Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
   color:var(--tinta); background:var(--fundo);
@@ -405,3 +405,7 @@ input:not([type=file]):not([type=range]),select{border-radius:0.625rem;padding:.
 #btn-digital.dedo{display:block;margin:.6rem auto 0;color:var(--acento)}
 #btn-digital.dedo[hidden]{display:none}
 #btn-digital.dedo svg{width:2rem;height:2rem}
+/* 3.3: botão à espera do Drive ("A guardar…") */
+.btn.ocupado{opacity:.75;cursor:progress;position:relative;padding-left:2.1rem}
+.btn.ocupado::before{content:"";position:absolute;left:.7rem;top:50%;width:.9rem;height:.9rem;margin-top:-.45rem;border:.15rem solid currentColor;border-right-color:transparent;border-radius:50%;animation:rodar .8s linear infinite}
+@keyframes rodar{to{transform:rotate(360deg)}}
