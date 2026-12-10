@@ -8,13 +8,16 @@ import * as Sinc from './sinc.js';
 import * as Loja from './loja.js';
 import * as Aparelhos from './aparelhos.js';
 import * as Cifra from './cifra.js';
+import * as Correio from './correio.js';
+import * as Digital from './digital.js';
 
-const VERSAO = '3.0';
-const VERSAO_PORTAL = 'Portal 3.0 · 09/12/2026';
+const VERSAO = '3.1';
+const VERSAO_PORTAL = 'Portal 3.1 · 09/12/2026';
 // Versão que cada ficheiro deve ter nesta versão do Portal (para detetar atualizações incompletas)
-const ESPERADO = { 'index.html': '3.0', 'css/portal.css': '3.0', 'js/main.js': '3.0', 'js/aparelhos.js': '3.0', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '3.0', 'js/sinc.js': '3.0', 'js/loja.js': '2.0', 'js/cifra.js': '3.0', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '3.0' };
+const ESPERADO = { 'index.html': '3.1', 'css/portal.css': '3.1', 'js/main.js': '3.1', 'js/aparelhos.js': '3.0', 'js/cofre.js': '1.4', 'js/drive.js': '2.0', 'js/apps.js': '1.3', 'js/dados.js': '3.1', 'js/sinc.js': '3.1', 'js/loja.js': '3.1', 'js/cifra.js': '3.1', 'js/correio.js': '3.1', 'js/digital.js': '3.1', 'js/gavetabd.js': '1.5', 'js/gaveta.js': '1.5', 'sw.js': '3.1' };
 // Novidades: título em inglês (máx. 40 caracteres) e descrição em português
 const NOVIDADES = [
+  { v: '3.1', data: '09/12/2026', titulo: 'Fingerprint, recovery email, fixes', texto: 'Impressão digital (fase 7): em Definições → Segurança ligas a entrada com a impressão digital (ou o rosto), só nesse aparelho; no ecrã do PIN o Portal pede-a logo e o PIN continua a funcionar. Email de recuperação escondido: definido no telemóvel-chave, com o código de recuperação, fica cifrado no Drive e não aparece em lado nenhum; se te esqueceres do PIN, da palavra-passe de eliminação ou do código, o Portal envia para lá um código de 6 algarismos pelo teu Gmail (vale 10 minutos). Cifra mais segura: só o telemóvel-chave a liga ou desliga, uma app de cada vez, com borda vermelha enquanto os registos vão para o Drive e verde quando está tudo enviado; desligar pede o código de recuperação; criar um código novo por cima pede o atual (ou um código por email). Corrigidas as linhas repetidas na lista da cifra. Tamanho da letra só no Portal (as apps ficam como são) e sem encolher o ecrã. Logótipo em grafite e lima e tema novo Grafite.' },
   { v: '3.0', data: '09/12/2026', titulo: 'Phase 6: encryption, recovery, new look', texto: 'Fase 6: cifra e recuperação. Em Definições → Cifra e recuperação, no telemóvel-chave, crias o código de recuperação (24 letras, para guardar em papel; também se pode imprimir ou enviar para um email). A partir daí escolhes, app a app, se os registos ficam cifrados no Drive (AES-GCM 256): quem abrir o Drive com a tua conta não os lê; só os aparelhos aprovados, pelo Portal. Os PDFs ficam sempre normais. Cada aparelho aprovado recebe a chave dos dados fechada só para ele; ao retirar o acesso a um aparelho, a chave é trocada. Telemóvel-chave perdido: outro aparelho assume só com o código de recuperação. Esqueceste o PIN (em todos os aparelhos) ou a palavra-passe de eliminação: mudas com o código de recuperação. Aspeto novo, mais minimalista: cores e logotipo novos, início com saudação e cartões mais limpos, teclado do PIN mais pequeno; tamanho da letra de 50% a 150% em Definições → Aspeto.' },
   { v: '2.3', data: '28/11/2026', titulo: 'Fix false conflict warnings', texto: 'Corrigido o aviso "Um registo mudou em dois aparelhos" que aparecia ao mudar coisas numa app (por exemplo, na Mala de Viagem) só num aparelho. Acontecia quando a app voltava a gravar o mesmo registo enquanto o envio anterior ainda decorria: o Portal confundia o seu próprio envio com uma mudança feita noutro aparelho. Agora reconhece o que ele próprio enviou; os conflitos verdadeiros (o mesmo registo mudado em dois aparelhos) continuam a ser avisados.' },
   { v: '2.2', data: '28/11/2026', titulo: 'Phase 5: device approval', texto: 'Fase 5: telemóvel-chave. Em Definições → Aparelhos escolhes o telemóvel-chave; a partir daí, um aparelho novo só entra depois de aprovado nele: mostra um QR e um código de 6 caracteres (válido 5 minutos e só uma vez), e no telemóvel-chave lês o QR (ou escreves o código), confirmas e aprovas. Cada aparelho tem a sua chave (não sai do aparelho) e a aprovação é assinada. O telemóvel-chave também retira o acesso (o aparelho retirado apaga o que tinha guardado) e aprova os pedidos para eliminar uma app de vez feitos noutros aparelhos. Lista de aparelhos com o último acesso; mudar o nome; passar a chave a outro aparelho; telemóvel-chave perdido: outro aparelho assume com a palavra-passe de eliminação. Documentação: cada pasta mostra quanto ocupa.' },
@@ -96,7 +99,8 @@ function desenharOla() {
 // Tamanho da letra (3.0): 50% a 150% de tudo, incluindo as apps; guardado neste aparelho
 function aplicarLetra(v) {
   v = Math.min(150, Math.max(50, Math.round(+v || 100)));
-  document.documentElement.style.zoom = v === 100 ? '' : String(v / 100);
+  // Só o Portal: muda a letra de base (todos os tamanhos estão em rem). As apps abrem no seu próprio documento e ficam como são.
+  document.documentElement.style.setProperty('--letra', String(v / 100));
   return v;
 }
 try { aplicarLetra(localStorage.getItem('portal:letra')); } catch (e) {}
@@ -174,6 +178,8 @@ async function versoesFicheiros() {
     'js/loja.js': Loja.V || '?',
     'js/aparelhos.js': Aparelhos.V || '?',
     'js/cifra.js': Cifra.V || '?',
+    'js/correio.js': Correio.V || '?',
+    'js/digital.js': Digital.V || '?',
     'js/gavetabd.js': self.GavetaBD?.V || '?',
     'js/gaveta.js': await versaoDoTexto('/js/gaveta.js'),
     'sw.js': await versaoSW(),
@@ -181,7 +187,7 @@ async function versoesFicheiros() {
 }
 
 /* ================= tema ================= */
-const COR_TEMA = { original: '#f5f6f8', claro: '#ffffff', escuro: '#000000' };
+const COR_TEMA = { original: '#f5f6f8', grafite: '#f4f4f2', claro: '#ffffff', escuro: '#000000' };
 function aplicarTema(t) {
   if (!COR_TEMA[t]) t = 'original';
   document.documentElement.dataset.tema = t;
@@ -485,6 +491,10 @@ async function mostrarBloqueio() {
   if (tipo !== 'pin') { $('#senha').value = ''; setTimeout(() => $('#senha').focus(), 50); }
   const falta = await Cofre.espera();
   if (falta) contagem(falta);
+  const dig = !!(await A.conf.get('digital'));
+  $('#btn-digital').hidden = !dig;
+  // pede logo a impressão digital (se a janela estiver à vista); se cancelar, fica o PIN
+  if (dig && !document.hidden) setTimeout(() => entrarComDigital(true), 350);
 }
 function desenharPontos() {
   const p = $('#pontos'); p.textContent = '';
@@ -545,7 +555,49 @@ document.addEventListener('keydown', ev => {
   else if (ev.key === 'Enter') tentar(pinAtual);
 });
 $('#bloq-senha').onsubmit = ev => { ev.preventDefault(); tentar($('#senha').value); };
-$('#btn-esqueci').onclick = () => $('#dlg-esqueci').showModal();
+$('#btn-esqueci').onclick = () => { $('#esq-email').hidden = !E.molho; $('#dlg-esqueci').showModal(); };
+/* ---------- fase 7: impressão digital (só neste aparelho; o PIN continua a funcionar) ---------- */
+let digAPedir = false;
+async function entrarComDigital(automatico = false) {
+  if (digAPedir || E.desbloqueado || $('#ecra-bloqueio').hidden) return;
+  const g = await A.conf.get('digital'); if (!g) return;
+  digAPedir = true;
+  try {
+    await Digital.verificar(g);
+    registar('info', 'Entrada com a impressão digital.');
+    desbloquear();
+  } catch (e) {
+    if (e.code === 'cancelado') { if (!automatico) $('#erro-bloq').textContent = 'Impressão digital cancelada. Podes usar o PIN.'; }
+    else { $('#erro-bloq').textContent = 'Impressão digital: ' + e.message + ' Usa o PIN.'; registar('aviso', 'Impressão digital: ' + e.message); }
+  } finally { digAPedir = false; }
+}
+$('#btn-digital').onclick = () => entrarComDigital(false);
+async function desenharDigital() {
+  const g = await A.conf.get('digital');
+  const ha = await Digital.disponivel();
+  $('#d-dig-ligar').hidden = !!g || !ha;
+  $('#d-dig-desligar').hidden = !g;
+  $('#d-dig-txt').textContent = g ? `Ligada neste aparelho desde ${new Date(g.em).toLocaleDateString('pt-PT')}. No ecrã do PIN, o Portal pede-a logo; o PIN continua a funcionar.`
+    : ha ? 'Entrar com a impressão digital (ou o rosto) em vez do PIN, só neste aparelho. O PIN continua a funcionar.'
+    : 'Este aparelho (ou browser) não tem leitor de impressão digital que o Portal possa usar.';
+}
+$('#d-dig-ligar').onclick = async () => {
+  try {
+    const g = await Digital.registar(E.desc?.nome);
+    // confirma logo que funciona antes de guardar
+    await Digital.verificar(g);
+    await A.conf.set('digital', g);
+    registar('aviso', 'Impressão digital ligada neste aparelho.');
+    aviso('Impressão digital ligada. Da próxima vez, no ecrã do PIN, basta o dedo.', { registo: false, ms: 7000 });
+  } catch (e) { if (e.code !== 'cancelado') aviso('Não foi possível ligar a impressão digital: ' + e.message, { erro: true }); }
+  desenharDigital();
+};
+$('#d-dig-desligar').onclick = async () => {
+  await A.conf.set('digital', null);
+  registar('aviso', 'Impressão digital desligada neste aparelho.');
+  aviso('Impressão digital desligada. Se quiseres, apaga também a chave "Portal" nas definições de segurança do telemóvel.', { registo: false, ms: 9000 });
+  desenharDigital();
+};
 function desbloquear() {
   // ao desbloquear, volta sempre ao ecrã principal do Portal
   if (E.appAberta) fecharApp();
@@ -706,15 +758,9 @@ const cifraLigada = app => !!E.politica?.apps?.[app]?.registos;
 // Lê a política (que apps têm cifra), recebe a chave dos dados deste aparelho e, no telemóvel-chave, entrega-a aos aprovados
 async function cuidarDasChaves(raiz) {
   try {
-    const antes = E.politica?.apps || {};
+    // a escolha (que apps têm os registos cifrados) muda só no telemóvel-chave, que volta a enviar os registos;
+    // aqui basta saber a escolha atual: o que estiver por enviar sai já na forma certa
     E.politica = await Cifra.lerPolitica(raiz); await A.conf.set('politica', E.politica);
-    // a cifra de uma app foi ligada ou desligada noutro aparelho: este volta a enviar os registos que tem, da forma nova
-    for (const app of new Set([...Object.keys(antes), ...Object.keys(E.politica.apps || {})])) {
-      if (!!antes[app]?.registos === cifraLigada(app)) continue;
-      if (cifraLigada(app) && !E.molho) continue;
-      const n = await Dados.reenviarRegistos(app);
-      if (n) registar('info', `Cifra ${cifraLigada(app) ? 'ligada' : 'desligada'} noutro aparelho para "${app}": ${n} registo(s) a enviar outra vez.`);
-    }
     const m = await Cifra.receberMolho(raiz, E.aparelho);
     if (m && (!E.molho || m.versao > E.molho.versao)) {
       E.molho = m; await Cifra.guardarMolho(m);
@@ -723,6 +769,7 @@ async function cuidarDasChaves(raiz) {
       if (E.desbloqueado) setTimeout(() => { A.conf.set('sinc', null).then(() => processarFila()); }, 0);   // volta a ler o que não conseguia decifrar
     }
     if (E.souChave && E.molho && Date.now() - (E.chavesDistribuidasEm || 0) > 5 * 60000) await distribuirChaves(raiz);
+    if (E.souChave && E.molho && !E.convertendo && (await A.conf.get('conversao'))) setTimeout(converterApp, 0);
   } catch (e) { if (e.code !== 'sem_token' && e.code !== 'rede') registar('aviso', 'Chaves da cifra: ' + e.message); }
 }
 async function distribuirChaves(raiz, forcar = false) {
@@ -742,39 +789,81 @@ async function rodarChaveDados(raiz) {
   await distribuirChaves(raiz, true);
   registar('aviso', `Chave dos dados trocada (versão ${E.molho.versao}).`);
 }
+// Definições → Cifra e recuperação. Só o telemóvel-chave liga ou desliga a cifra, uma app de cada vez.
+// Cada app: borda vermelha enquanto os registos estão a ir para o Drive, verde quando está tudo enviado na forma certa.
+let cfGeracao = 0, cfTimer = null;
+E.cifraEmCurso = null;   // { app, nome, ligar } enquanto os registos de uma app estão a ser enviados outra vez
 async function desenharCifra() {
-  const est = $('#cf-estado'), ul = $('#cf-apps'), rec = $('#cf-rec');
-  ul.textContent = '';
-  if (!E.online || !Drive.temToken()) { est.textContent = 'Para ver e mudar a cifra é preciso internet e ligar ao Drive.'; $('#cf-criar').hidden = true; return; }
+  const g = ++cfGeracao;
+  const est = $('#cf-estado');
+  clearTimeout(cfTimer);
+  if (!E.online || !Drive.temToken()) {
+    est.textContent = 'Para ver e mudar a cifra é preciso internet e ligar ao Drive.';
+    $('#cf-apps').textContent = ''; $('#cf-quem').textContent = ''; $('#cf-rec').textContent = ''; $('#cf-email').textContent = '';
+    $('#cf-criar').hidden = true; $('#cf-email-mudar').hidden = true; return;
+  }
   est.textContent = 'A ler…';
-  let temRec = false;
-  try { const raiz = await garantirRaiz(); await cuidarDasChaves(raiz); temRec = await Cifra.existeRecuperacao(raiz); } catch (e) { tratarErroDrive(e); }
+  let temRec = false, temEmail = false;
+  try { const raiz = await garantirRaiz(); await cuidarDasChaves(raiz); [temRec, temEmail] = await Promise.all([Cifra.existeRecuperacao(raiz), Cifra.existeEmailRec(raiz)]); }
+  catch (e) { tratarErroDrive(e); }
+  if (g !== cfGeracao) return;   // entretanto começou outro desenho: este já não conta (evita linhas repetidas)
+  E.temRec = temRec;
   est.innerHTML = E.molho
     ? `Este aparelho tem a <b>chave dos dados</b> (versão ${E.molho.versao}).`
     : !E.chave ? 'Para usar a cifra, primeiro escolhe o telemóvel-chave (Definições → Aparelhos) e cria nele o código de recuperação.'
     : E.souChave ? 'Ainda não há chave dos dados: cria primeiro o código de recuperação (em baixo).'
     : 'Este aparelho ainda não tem a chave dos dados: abre o Portal no telemóvel-chave para a receber.';
-  rec.textContent = temRec ? 'Já existe um código de recuperação.' : 'Ainda não criaste o código de recuperação.';
+  $('#cf-quem').textContent = E.souChave ? (temRec ? 'Liga ou desliga uma app de cada vez. Para desligar, é pedido o código de recuperação.' : '')
+    : 'Só o telemóvel-chave liga ou desliga a cifra. Aqui vês como está.';
+  $('#cf-rec').textContent = temRec ? 'Já existe um código de recuperação.' : 'Ainda não criaste o código de recuperação.';
   $('#cf-criar').hidden = !E.souChave;
   $('#cf-criar').textContent = temRec ? 'Criar um código novo (o antigo deixa de servir)…' : 'Criar o código de recuperação…';
+  $('#cf-email').textContent = temEmail ? 'O email de recuperação está definido (não se mostra).' : 'Ainda não há email de recuperação.';
+  $('#cf-email-mudar').hidden = !(E.souChave && temRec && E.molho);
+  $('#cf-email-mudar').textContent = temEmail ? 'Mudar o email de recuperação…' : 'Definir o email de recuperação…';
+  await desenharAppsCifra(g);
+}
+// Só as linhas das apps (rápido, sem ir ao Drive): enquanto houver envios, volta a desenhar de segundo a segundo
+async function desenharAppsCifra(g = cfGeracao) {
+  const pend = (await Dados.contar().catch(() => ({ porApp: {} }))).porApp;
+  if (g !== cfGeracao) return;
+  const ul = $('#cf-apps'); ul.textContent = '';
   const apps = new Map(); for (const a of E.apps) apps.set(a.id, a.nome); for (const x of E.loja) if (!apps.has(x.id)) apps.set(x.id, x.nome);
+  const podeMudar = E.souChave && !!E.molho && E.temRec;
   for (const [id, nome] of apps) {
+    const n = pend[id]?.registos || 0, ligada = cifraLigada(id), conv = E.cifraEmCurso?.app === id ? E.cifraEmCurso : null;
     const li = document.createElement('li');
-    const sp = document.createElement('span'); sp.innerHTML = `<b></b><small></small>`;
-    sp.firstChild.textContent = nome; sp.lastChild.textContent = cifraLigada(id) ? 'Registos cifrados no Drive · PDFs normais' : 'Registos legíveis no Drive';
-    const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = cifraLigada(id); cb.disabled = !E.molho;
-    cb.onchange = () => mudarCifraApp(id, nome, cb.checked).then(ok => { if (!ok) cb.checked = !cb.checked; desenharCifra(); });
+    li.className = conv || n ? 'a-enviar' : 'certo';
+    const sp = document.createElement('span'); sp.innerHTML = '<b></b><small></small>';
+    sp.firstChild.textContent = nome;
+    sp.lastChild.textContent = (ligada ? 'Registos cifrados no Drive · PDFs normais' : 'Registos legíveis no Drive')
+      + (conv ? ` · a converter no Drive${conv.total ? `: ${conv.feitos} de ${conv.total}` : ''}…` : n ? ` · a enviar ${n} registo(s)…` : ' · tudo certo');
+    const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = ligada;
+    cb.disabled = !podeMudar || !!E.cifraEmCurso;
+    cb.onchange = async () => {
+      if (E.cifraEmCurso) { cb.checked = !cb.checked; return; }
+      for (const x of $$('#cf-apps input')) x.disabled = true;   // uma de cada vez
+      const ok = await mudarCifraApp(id, nome, cb.checked);
+      if (!ok) cb.checked = !cb.checked;
+      desenharAppsCifra();
+    };
     lb.append(cb, document.createTextNode('Cifrar'));
     li.append(sp, lb); ul.appendChild(li);
   }
   if (!apps.size) { const li = document.createElement('li'); li.className = 'suave'; li.textContent = 'Ainda não há apps.'; ul.appendChild(li); }
+  clearTimeout(cfTimer);
+  if ((E.cifraEmCurso || Object.values(pend).some(x => x.registos)) && $('#dlg-def').open && E.secAtual === 'cifra') cfTimer = setTimeout(() => desenharAppsCifra(), 1000);
 }
 async function mudarCifraApp(app, nome, ligar) {
-  if (ligar && !E.molho) { aviso('Este aparelho ainda não tem a chave dos dados.', { erro: true }); return false; }
+  if (!E.souChave) { aviso('Só o telemóvel-chave muda a cifra.', { erro: true }); return false; }
+  if (!E.molho) { aviso('Este aparelho ainda não tem a chave dos dados.', { erro: true }); return false; }
+  if (E.cifraEmCurso) { aviso('Espera que acabe a outra app.', { erro: true }); return false; }
   const ok = await confirmar(ligar ? `Cifrar os registos de “${nome}”?` : `Deixar de cifrar os registos de “${nome}”?`,
-    ligar ? 'Os registos desta app passam a ficar cifrados no Drive (só os aparelhos aprovados os leem, pelo Portal). Os PDFs e outros ficheiros ficam normais. Os registos são enviados outra vez, já cifrados.'
-      : 'Os registos desta app voltam a ficar legíveis no Drive. São enviados outra vez, sem cifra.', { sim: ligar ? 'Cifrar' : 'Deixar de cifrar' });
+    ligar ? 'Os registos desta app passam a ficar cifrados no Drive (só os aparelhos aprovados os leem, pelo Portal). Os PDFs e outros ficheiros ficam normais. Os registos que já estão no Drive são convertidos lá.'
+      : 'Os registos desta app voltam a ficar legíveis no Drive (são convertidos lá). A seguir é pedido o código de recuperação.', { sim: ligar ? 'Cifrar' : 'Continuar' });
   if (!ok) return false;
+  if (!ligar && !(await pedirCodigoRecuperacao({ titulo: 'Desligar a cifra', texto: `Para deixar de cifrar os registos de “${nome}”, escreve o código de recuperação.` }))) return false;
+  E.cifraEmCurso = { app, nome, ligar, feitos: 0, total: 0 };
   try {
     const raiz = await garantirRaiz();
     const pol = await Cifra.lerPolitica(raiz);
@@ -782,18 +871,167 @@ async function mudarCifraApp(app, nome, ligar) {
     if (ligar) pol.apps[app] = { registos: true, desde: new Date().toISOString() }; else delete pol.apps[app];
     await Cifra.escreverPolitica(raiz, pol);
     E.politica = pol; await A.conf.set('politica', pol);
-    const n = await Dados.reenviarRegistos(app);
-    registar('aviso', `Cifra ${ligar ? 'ligada' : 'desligada'} para os registos de "${nome}" (${n} registo(s) a enviar outra vez).`);
-    aviso(ligar ? `“${nome}”: os registos vão ser enviados cifrados.` : `“${nome}”: os registos vão ser enviados sem cifra.`, { registo: false });
-    processarFila();
-    return true;
-  } catch (e) { tratarErroDrive(e); aviso('Não foi possível: ' + e.message, { erro: true }); return false; }
+    registar('aviso', `Cifra ${ligar ? 'ligada' : 'desligada'} para os registos de "${nome}".`);
+  } catch (e) { E.cifraEmCurso = null; tratarErroDrive(e); aviso('Não foi possível: ' + e.message, { erro: true }); return false; }
+  await A.conf.set('conversao', { app, nome, ligar });
+  if ($('#dlg-def').open && E.secAtual === 'cifra') await desenharAppsCifra();   // já a vermelho
+  converterApp();   // continua sozinho, mesmo com as Definições fechadas
+  return true;
 }
+// Converte no Drive os registos da app da conversão em curso (se a janela fechar a meio, continua da próxima vez)
+let convTimer = 0;
+async function converterApp() {
+  const c = await A.conf.get('conversao'); if (!c) return;
+  if (!E.molho || !E.souChave) return;
+  if (E.convertendo) return;
+  E.convertendo = true;
+  E.cifraEmCurso = { ...c, feitos: 0, total: 0 };
+  const redesenhar = () => { if (Date.now() - convTimer > 400 && $('#dlg-def').open && E.secAtual === 'cifra') { convTimer = Date.now(); desenharAppsCifra(); } };
+  try {
+    const raiz = await garantirRaiz();
+    const r = await Sinc.converterNoDrive(raiz, c.app, {
+      cifrar: c.ligar ? (app, col, id, d) => Cifra.cifrarDados(E.molho, app, col, id, d) : null,
+      decifrar: (app, col, id, x) => Cifra.decifrarDados(E.molho, app, col, id, x),
+      aparelho: E.aparelho,
+      progresso: (feitos, total) => { if (E.cifraEmCurso) { E.cifraEmCurso.feitos = feitos; E.cifraEmCurso.total = total; } redesenhar(); },
+    });
+    await A.conf.set('conversao', null);
+    registar(r.falhas ? 'aviso' : 'info', `“${c.nome}”: ${r.convertidos} registo(s) ${c.ligar ? 'cifrados' : 'deixados legíveis'} no Drive${r.jaEstavam ? `, ${r.jaEstavam} já estavam assim` : ''}${r.falhas ? `, ${r.falhas} não foi possível` : ''}.`);
+    if (r.falhas) aviso(`“${c.nome}”: ${r.falhas} registo(s) não foram convertidos. Abre outra vez Cifra e recuperação para tentar de novo.`, { erro: true, ms: 10000, registo: false });
+    else aviso(`“${c.nome}”: registos todos ${c.ligar ? 'cifrados' : 'legíveis'} no Drive.`, { registo: false });
+    if (r.falhas) await A.conf.set('conversao', c);
+  } catch (e) {
+    tratarErroDrive(e); registar('aviso', `Conversão de "${c.nome}" parada: ${e.message} (continua da próxima vez).`);
+  } finally {
+    E.convertendo = false; E.cifraEmCurso = null;
+    processarFila();
+    if ($('#dlg-def').open && E.secAtual === 'cifra') desenharAppsCifra();
+  }
+}
+
+/* ---------- código de recuperação e código por email (pedidos genéricos) ---------- */
+// Pede o código de recuperação e confere-o no Drive. Com {email:true}, também deixa usar um código por email.
+// Devolve true se ficou confirmado.
+let crRes = null;
+function crFim(v) { const r = crRes; crRes = null; if ($('#dlg-cr').open) $('#dlg-cr').close(); r?.(v); }
+function pedirCodigoRecuperacao({ titulo = 'Código de recuperação', texto = '', email = false } = {}) {
+  return new Promise(res => {
+    crRes = res;
+    $('#cr-titulo').textContent = titulo; $('#cr-txt').textContent = texto;
+    $('#cr-codigo').value = ''; $('#erro-cr').textContent = ''; $('#cr-email').hidden = !email;
+    $('#dlg-cr').showModal(); $('#cr-codigo').focus();
+  });
+}
+$('#cr-cancelar').onclick = () => crFim(false);
+$('#dlg-cr').addEventListener('close', () => crFim(false));
+$('#cr-email').onclick = async () => {
+  const r = crRes; crRes = null; $('#dlg-cr').close();
+  const x = await codigoPorEmail({ titulo: $('#cr-titulo').textContent, texto: 'Vamos enviar um código de 6 algarismos para o email de recuperação, pelo teu Gmail.' });
+  r?.(!!x);
+};
+$('#form-cr').onsubmit = async ev => {
+  ev.preventDefault();
+  const erro = t => { $('#erro-cr').textContent = t; };
+  if (!E.online) return erro('É preciso internet.');
+  if (Date.now() < elEsperaAte) return erro(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
+  $('#cr-ok').disabled = true;
+  try {
+    erro('A verificar o código…');
+    const m = await Cifra.usarRecuperacao(await garantirRaiz(), $('#cr-codigo').value);
+    if (!E.molho || m.versao > (E.molho.versao || 0)) { E.molho = m; await Cifra.guardarMolho(m); }
+    elTentativas = 0; erro('');
+    crFim(true);
+  } catch (e) {
+    if (e.code === 'codigo_errado') {
+      registar('aviso', 'Código de recuperação errado.');
+      $('#cr-codigo').value = '';
+      if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return erro('O código não está certo. Demasiadas tentativas: espera 1 minuto.'); }
+      return erro('O código não está certo.');
+    }
+    erro(e.code === 'sem_recuperacao' ? 'Ainda não foi criado nenhum código de recuperação.' : 'Não foi possível: ' + e.message); tratarErroDrive(e);
+  } finally { $('#cr-ok').disabled = false; }
+};
+
+// Envia um código de uso único (6 algarismos, 10 min) para o email de recuperação e espera que o escrevam.
+// {endereco:true}: pede um endereço novo e envia para ele (para o confirmar). Devolve false ou { para }.
+let mlRes = null, ML = {};
+function mlFim(v) { const r = mlRes; mlRes = null; if ($('#dlg-mail').open) $('#dlg-mail').close(); r?.(v); }
+function codigoPorEmail({ titulo = 'Código por email', texto = '', endereco = false } = {}) {
+  return new Promise(res => {
+    mlRes = res;
+    ML = { endereco, para: null, guardado: null, enviadoEm: 0 };
+    $('#ml-titulo').textContent = titulo; $('#ml-txt').textContent = texto;
+    $('#ml-endereco-l').hidden = !endereco; $('#ml-endereco').value = '';
+    $('#ml-passo1').hidden = false; $('#ml-passo2').hidden = true; $('#ml-codigo').value = ''; $('#erro-ml').textContent = '';
+    $('#dlg-mail').showModal(); (endereco ? $('#ml-endereco') : $('#ml-enviar')).focus();
+  });
+}
+$('#ml-cancelar').onclick = $('#ml-cancelar2').onclick = () => mlFim(false);
+$('#dlg-mail').addEventListener('close', () => mlFim(false));
+async function mlEnviar() {
+  const erro = t => { $('#erro-ml').textContent = t; };
+  if (!E.online) return erro('É preciso internet.');
+  if (ML.endereco && !Correio.valido($('#ml-endereco').value)) return erro('Escreve um endereço de email válido.');
+  if (ML.enviadoEm && Date.now() - ML.enviadoEm < 30000) return erro('Espera uns segundos antes de pedir outro.');
+  $('#ml-enviar').disabled = $('#ml-reenviar').disabled = true;
+  try {
+    // a autorização do Google tem de ser pedida logo a seguir ao toque
+    if (!Correio.temToken()) { erro('A pedir autorização ao Google…'); await Correio.pedirToken(CFG.googleClientId, E.email); }
+    let para = ML.endereco ? $('#ml-endereco').value.trim() : ML.para;
+    if (!para) {
+      if (!E.molho) return erro('Este aparelho não tem a chave dos dados: não consegue ler o email de recuperação.');
+      erro('A ler o email de recuperação…');
+      para = await Cifra.lerEmailRec(await garantirRaiz(), E.molho);
+      if (!para) return erro('Ainda não há email de recuperação (Definições → Cifra e recuperação, no telemóvel-chave).');
+    }
+    const cod = Correio.novoCodigo();
+    ML.guardado = await Correio.prepararCodigo(cod, $('#ml-titulo').textContent);
+    erro('A enviar…');
+    await Correio.enviar(para, `Portal - código ${cod}`,
+      `O teu código do Portal é: ${cod}\n\nPara: ${$('#ml-titulo').textContent}.\nVale 10 minutos e só uma vez.\nPedido em ${new Date().toLocaleString('pt-PT')}, no aparelho "${E.desc?.nome || 'sem nome'}".\n\nSe não foste tu, não faças nada e muda a palavra-passe da tua conta Google.`);
+    ML.para = para; ML.enviadoEm = Date.now();
+    registar('info', 'Código de uso único enviado para o email de recuperação.');
+    $('#ml-txt').textContent = ML.endereco ? `Enviámos um código para ${para}. Escreve-o aqui para confirmar o endereço.` : 'Enviámos um código para o email de recuperação. Vale 10 minutos.';
+    $('#ml-passo1').hidden = true; $('#ml-passo2').hidden = false; erro(''); $('#ml-codigo').focus();
+  } catch (e) { erro(e.message); if (e.code !== 'gmail' && e.code !== 'gmail_desligado' && e.code !== 'google') tratarErroDrive(e); registar('erro', 'Código por email: ' + e.message); }
+  finally { $('#ml-enviar').disabled = $('#ml-reenviar').disabled = false; }
+}
+$('#ml-enviar').onclick = mlEnviar;
+$('#ml-reenviar').onclick = mlEnviar;
+$('#form-mail').onsubmit = async ev => {
+  ev.preventDefault();
+  if ($('#ml-passo2').hidden) return;
+  const erro = t => { $('#erro-ml').textContent = t; };
+  const r = await Correio.conferir(ML.guardado, $('#ml-codigo').value);
+  if (r === 'ok') { ML.guardado = null; registar('info', 'Código por email confirmado.'); return mlFim({ para: ML.para }); }
+  $('#ml-codigo').value = '';
+  registar('aviso', 'Código por email errado.');
+  erro(r === 'expirou' ? 'O código expirou: pede outro.' : r === 'esgotado' ? 'Demasiadas tentativas: pede outro código.' : 'O código não está certo.');
+  if (r !== 'errado') ML.guardado = null;
+};
+
+// Email de recuperação: definir ou mudar (no telemóvel-chave, com o código de recuperação; o endereço novo é confirmado por um código)
+$('#cf-email-mudar').onclick = async () => {
+  if (!E.souChave || !E.molho) return aviso('Só no telemóvel-chave.', { erro: true });
+  if (!(await pedirCodigoRecuperacao({ titulo: 'Email de recuperação', texto: 'Primeiro, o código de recuperação.' }))) return;
+  const r = await codigoPorEmail({ titulo: 'Email de recuperação', texto: 'Escreve o email de recuperação. Vamos enviar-lhe um código, pelo teu Gmail, para confirmar que é teu.', endereco: true });
+  if (!r) return;
+  try {
+    await Cifra.guardarEmailRec(await garantirRaiz(), E.molho, r.para, { por: E.aparelho });
+    registar('aviso', 'Email de recuperação definido (cifrado no Drive).');
+    aviso('Email de recuperação guardado.', { registo: false });
+  } catch (e) { tratarErroDrive(e); aviso('Não foi possível guardar: ' + e.message, { erro: true }); }
+  if ($('#dlg-def').open && E.secAtual === 'cifra') desenharCifra();
+};
+
 // Criar o código de recuperação (no telemóvel-chave): pede a palavra-passe de eliminação; cria a chave dos dados se ainda não existir
 let recCod = null, recCodigo = null;
 $('#cf-criar').onclick = async () => {
-  let r; try { r = await lerCodigoEliminacao(); } catch (e) { return tratarErroDrive(e); }
+  let r, temRec;
+  try { r = await lerCodigoEliminacao(); temRec = await Cifra.existeRecuperacao(await garantirRaiz()); } catch (e) { return tratarErroDrive(e); }
   if (!r.c) return aviso('Primeiro cria a palavra-passe de eliminação: Definições → Segurança.', { erro: true, ms: 8000 });
+  // já existe um código: só se cria outro por cima com o atual (ou, se o perdeste, com um código enviado para o email de recuperação)
+  if (temRec && !(await pedirCodigoRecuperacao({ titulo: 'Criar um código novo', texto: 'Já existe um código de recuperação. Para criar outro, escreve o atual. Se o perdeste, pede um código por email.', email: true }))) return;
   recCod = r.c; recCodigo = null;
   $('#rec-passo1').hidden = false; $('#rec-passo2').hidden = true; $('#rec-p').value = ''; $('#erro-rec').textContent = '';
   $('#dlg-rec').showModal(); $('#rec-p').focus();
@@ -833,7 +1071,7 @@ $('#rec-fim').onclick = () => {
 };
 $('#dlg-rec').addEventListener('close', () => { if (recCodigo) aviso('O código de recuperação foi criado, mas não confirmaste que o guardaste. Se não o tens, cria um novo.', { erro: true, ms: 12000 }); recCodigo = null; $('#rec-codigo').textContent = ''; });
 $('#rec-copiar').onclick = async () => { try { await navigator.clipboard.writeText(recCodigo || ''); aviso('Copiado.', { registo: false }); } catch (e) { aviso('Não consegui copiar.', { erro: true }); } };
-const textoRec = c => `Portal (${location.host}) - código de recuperação\n\n${c}\n\nCriado em ${new Date().toLocaleString('pt-PT')}.\n\nServe para: tornar outro aparelho o telemóvel-chave, se perderes o atual; mudar o PIN, se o esqueceres; recuperar a chave dos dados.\nGuarda-o num sítio seguro. Quem tiver este código e a tua conta Google consegue estas três coisas.`;
+const textoRec = c => `Portal (${location.host}) - código de recuperação\n\n${c}\n\nCriado em ${new Date().toLocaleString('pt-PT')}.\n\nServe para: tornar outro aparelho o telemóvel-chave, se perderes o atual; mudar o PIN ou a palavra-passe de eliminação, se os esqueceres; desligar a cifra de uma app; recuperar a chave dos dados.\nGuarda-o num sítio seguro. Quem tiver este código e a tua conta Google consegue estas coisas.`;
 $('#rec-email').onclick = () => {
   // o Portal não guarda o endereço: escreves-o no teu email e envias
   location.href = 'mailto:?subject=' + encodeURIComponent('Portal - código de recuperação') + '&body=' + encodeURIComponent(textoRec(recCodigo || ''));
@@ -842,17 +1080,29 @@ $('#rec-imprimir').onclick = () => {
   const w = window.open('', '_blank');
   if (!w) return aviso('O browser bloqueou a janela de impressão.', { erro: true });
   const c = (recCodigo || '').replace(/[<>&]/g, '');
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Portal - código de recuperação</title><style>body{font:16px system-ui;margin:3rem;color:#111}h1{font-size:1.4rem}p.c{font:700 1.7rem ui-monospace,Consolas,monospace;letter-spacing:.08em;border:2px solid #111;border-radius:12px;padding:1rem;text-align:center}</style><h1>Portal · código de recuperação</h1><p class="c">${c}</p><p>Criado em ${new Date().toLocaleString('pt-PT')}.</p><p>Serve para: tornar outro aparelho o telemóvel-chave, se perderes o atual; mudar o PIN, se o esqueceres; recuperar a chave dos dados.</p><p><b>Guarda esta folha num sítio seguro.</b></p><script>print()<\/script>`);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Portal - código de recuperação</title><style>body{font:16px system-ui;margin:3rem;color:#111}h1{font-size:1.4rem}p.c{font:700 1.7rem ui-monospace,Consolas,monospace;letter-spacing:.08em;border:2px solid #111;border-radius:12px;padding:1rem;text-align:center}</style><h1>Portal · código de recuperação</h1><p class="c">${c}</p><p>Criado em ${new Date().toLocaleString('pt-PT')}.</p><p>Serve para: tornar outro aparelho o telemóvel-chave, se perderes o atual; mudar o PIN ou a palavra-passe de eliminação, se os esqueceres; desligar a cifra de uma app; recuperar a chave dos dados.</p><p><b>Guarda esta folha num sítio seguro.</b></p><script>print()<\/script>`);
   w.document.close();
 };
 // Esqueci-me do PIN: mudar com o código de recuperação, ou repor este aparelho
 $('#esq-repor').onclick = () => { $('#dlg-esqueci').close(); pedirRepor(true); };
-$('#esq-codigo').onclick = () => {
-  $('#dlg-esqueci').close();
+let rpPorEmail = false;
+function abrirMudarPin(porEmail) {
+  rpPorEmail = porEmail;
   for (const id of ['#rp-codigo', '#rp-p1', '#rp-p2']) $(id).value = '';
   $('#erro-rp').textContent = '';
+  $('#rp-titulo').textContent = porEmail ? 'Mudar o PIN' : 'Mudar o PIN com o código de recuperação';
+  $('#rp-info').textContent = porEmail ? 'Código do email confirmado. O PIN novo passa a valer em todos os aparelhos.' : 'O PIN novo passa a valer em todos os aparelhos.';
+  $('#rp-codigo-l').hidden = porEmail;
   $('#rp-ligar-l').hidden = Drive.temToken();
-  $('#dlg-rec-pin').showModal(); $('#rp-codigo').focus();
+  $('#dlg-rec-pin').showModal(); (porEmail ? $('#rp-p1') : $('#rp-codigo')).focus();
+}
+$('#esq-codigo').onclick = () => { $('#dlg-esqueci').close(); abrirMudarPin(false); };
+// Esqueci-me → código por email (precisa de um aparelho aprovado, com a chave dos dados, para ler o email escondido)
+$('#esq-email').onclick = async () => {
+  $('#dlg-esqueci').close();
+  if (!E.molho) return aviso('Este aparelho não tem a chave dos dados, por isso não consegue usar o email de recuperação. Usa o código de recuperação.', { erro: true, ms: 9000 });
+  const r = await codigoPorEmail({ titulo: 'Mudar o PIN', texto: 'Vamos enviar um código de 6 algarismos para o email de recuperação, pelo teu Gmail.' });
+  if (r) abrirMudarPin(true);
 };
 $('#rp-ligar').onclick = async () => { if (await ligarGoogle()) $('#rp-ligar-l').hidden = true; };
 $('#rp-cancelar').onclick = () => $('#dlg-rec-pin').close();
@@ -867,19 +1117,22 @@ $('#form-rec-pin').onsubmit = async ev => {
   if (p1 !== p2) return erro('Os dois PIN não são iguais.');
   $('#rp-ok').disabled = true;
   try {
-    erro('A verificar o código…');
     const raiz = await garantirRaiz();
-    let m;
-    try { m = await Cifra.usarRecuperacao(raiz, $('#rp-codigo').value); }
-    catch (e) {
-      if (e.code === 'codigo_errado') { registar('aviso', 'Código de recuperação errado (mudar o PIN).'); if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; } return erro('O código não está certo.'); }
-      throw e;
+    if (!rpPorEmail) {
+      erro('A verificar o código…');
+      let m;
+      try { m = await Cifra.usarRecuperacao(raiz, $('#rp-codigo').value); }
+      catch (e) {
+        if (e.code === 'codigo_errado') { registar('aviso', 'Código de recuperação errado (mudar o PIN).'); if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; } return erro('O código não está certo.'); }
+        throw e;
+      }
+      elTentativas = 0;
+      if (!E.molho || m.versao > (E.molho.versao || 0)) { E.molho = m; await Cifra.guardarMolho(m); }
     }
-    elTentativas = 0;
-    if (!E.molho || m.versao > (E.molho.versao || 0)) { E.molho = m; await Cifra.guardarMolho(m); }
     await Cofre.definir(p1, 'pin');
     await sincronizarPin(true);
-    registar('aviso', 'PIN mudado com o código de recuperação (vale em todos os aparelhos).');
+    registar('aviso', `PIN mudado com ${rpPorEmail ? 'um código por email' : 'o código de recuperação'} (vale em todos os aparelhos).`);
+    rpPorEmail = false;
     $('#dlg-rec-pin').close();
     compPin = p1.length; pinAtual = ''; desenharPontos();
     aviso('PIN mudado em todos os aparelhos. Entra com o PIN novo.', { ms: 8000, registo: false });
@@ -964,7 +1217,8 @@ async function retirarAparelho(a) {
   try {
     await Aparelhos.retirar(await garantirRaiz(), a, { eu: E.aparelho, ident: E.ident });
     registar('aviso', `Acesso retirado a "${a.nome}".`);
-    await rodarChaveDados(await garantirRaiz());   // fase 6: os registos novos já não se leem nesse aparelho aviso(`Acesso retirado a “${a.nome}”.`, { registo: false });
+    await rodarChaveDados(await garantirRaiz());   // fase 6: os registos novos já não se leem nesse aparelho
+    aviso(`Acesso retirado a “${a.nome}”.`, { registo: false });
     desenharAparelhos();
   } catch (e) { tratarErroDrive(e); }
 }
@@ -2362,14 +2616,16 @@ function desenharDrive() {
     if (q?.usage) $('#d-google').textContent += ` Drive: ${tam(+q.usage)}${q.limit ? ' de ' + tam(+q.limit) : ''} usados.`;
   }).catch(() => {});
 }
-function desenharSeguranca() { $('#d-bloq-min').value = String(E.bloquearMin); $('#d-mudar-form').hidden = true; $('#d-elim-form').hidden = true; }
+function desenharSeguranca() { $('#d-bloq-min').value = String(E.bloquearMin); $('#d-mudar-form').hidden = true; $('#d-elim-form').hidden = true; desenharDigital(); }
 // Palavra-passe de eliminação (para Eliminar de vez e Repor este aparelho): criar ou mudar
-let elimAtual = null, elimComCodigo = false;
-// Esqueceste-te da palavra-passe de eliminação: muda-se com o código de recuperação (fase 6)
-$('#de-esqueci').onclick = () => {
-  elimComCodigo = true;
-  $('#de-atual-rot').textContent = 'Código de recuperação'; $('#de-atual').type = 'text'; $('#de-atual').value = '';
-  $('#de-esqueci').hidden = true; $('#de-atual').focus();
+let elimAtual = null, elimLivre = false;
+// Esqueceste-te da palavra-passe de eliminação: muda-se com o código de recuperação ou com um código por email
+$('#de-esqueci').onclick = async () => {
+  if (!(await pedirCodigoRecuperacao({ titulo: 'Palavra-passe de eliminação', texto: 'Para mudar a palavra-passe de eliminação sem saber a atual, escreve o código de recuperação (ou pede um código por email).', email: !!E.molho }))) return;
+  elimLivre = true;
+  $('#de-atual-l').hidden = true; $('#de-esqueci').hidden = true;
+  $('#de-info').textContent = 'Confirmado. Escreve a nova (mínimo 6 caracteres, diferente do PIN).';
+  $('#de-p1').focus();
 };
 $('#d-elim').onclick = async () => {
   const f = $('#d-elim-form');
@@ -2377,9 +2633,8 @@ $('#d-elim').onclick = async () => {
   if (!E.online || !Drive.temToken()) { aviso('Para criar ou mudar a palavra-passe de eliminação é preciso internet e ligar ao Drive.', { erro: true, acao: { texto: 'Ligar', fn: () => ligarGoogle() } }); return; }
   let r;
   try { r = await lerCodigoEliminacao(); } catch (e) { tratarErroDrive(e); return; }
-  elimAtual = r.c; elimComCodigo = false;
+  elimAtual = r.c; elimLivre = false;
   $('#de-atual-l').hidden = !elimAtual;
-  $('#de-atual-rot').textContent = 'Atual'; $('#de-atual').type = 'password';
   $('#de-esqueci').hidden = !elimAtual;
   $('#de-info').textContent = elimAtual ? 'Escreve a atual e depois a nova (mínimo 6 caracteres, diferente do PIN).' : 'Ainda não tens: cria-a (mínimo 6 caracteres, diferente do PIN).';
   for (const id of ['#de-atual', '#de-p1', '#de-p2']) $(id).value = '';
@@ -2391,17 +2646,7 @@ $('#d-elim-ok').onclick = async () => {
   const e = t => { $('#erro-elim').textContent = t; };
   if (Date.now() < elEsperaAte) return e(`Demasiadas tentativas. Espera ${Math.ceil((elEsperaAte - Date.now()) / 1000)} s.`);
   const p1 = $('#de-p1').value, p2 = $('#de-p2').value;
-  if (elimAtual && elimComCodigo) {
-    e('A verificar o código…');
-    try { const m = await Cifra.usarRecuperacao(await garantirRaiz(), $('#de-atual').value); if (!E.molho) { E.molho = m; await Cifra.guardarMolho(m); } }
-    catch (x) {
-      if (x.code !== 'codigo_errado') return e('Não foi possível: ' + x.message);
-      registar('aviso', 'Código de recuperação errado (palavra-passe de eliminação).');
-      if (++elTentativas >= 3) { elTentativas = 0; elEsperaAte = Date.now() + 60000; return e('O código não está certo. Demasiadas tentativas: espera 1 minuto.'); }
-      return e('O código não está certo.');
-    }
-    elTentativas = 0;
-  } else if (elimAtual) {
+  if (elimAtual && !elimLivre) {
     e('A verificar…');
     if (!(await Loja.verificarCom(elimAtual, $('#de-atual').value))) {
       $('#de-atual').value = '';
@@ -2881,7 +3126,7 @@ $('#docs-pasta').onclick = async () => {
 
 // Arquivo automático: cada versão nova do Portal guarda uma cópia de si própria na Documentação
 const FICHEIROS_PORTAL = ['index.html', '404.html', 'README.md', 'versao.json', 'sw.js', 'manifest.webmanifest', 'css/portal.css',
-  'js/main.js', 'js/armazem.js', 'js/cofre.js', 'js/drive.js', 'js/apps.js', 'js/dados.js', 'js/sinc.js', 'js/loja.js', 'js/aparelhos.js', 'js/cifra.js', 'js/gavetabd.js', 'js/gaveta.js',
+  'js/main.js', 'js/armazem.js', 'js/cofre.js', 'js/drive.js', 'js/apps.js', 'js/dados.js', 'js/sinc.js', 'js/loja.js', 'js/aparelhos.js', 'js/cifra.js', 'js/correio.js', 'js/digital.js', 'js/gavetabd.js', 'js/gaveta.js',
   'vendor/jszip.min.js', 'vendor/qrcode.js', 'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 let aArquivar = false;
 async function arquivarVersao() {

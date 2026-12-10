@@ -12,7 +12,7 @@
 import * as Drive from './drive.js';
 import * as A from './armazem.js';
 
-export const V = '3.0';
+export const V = '3.1';
 const ECDH = { name: 'ECDH', namedCurve: 'P-256' };
 const ITER = 310000;
 const LETRAS = 'ACDEFGHJKLMNPQRTUVWXY34679';   // sem letras e algarismos que se confundem
@@ -115,6 +115,18 @@ export async function escreverPolitica(raiz, pol) {
   await Drive.escreverJSON('politica.json', p, { ...limpo, alteradaEm: new Date().toISOString() });
 }
 export async function existeRecuperacao(raiz) { return !!(await lerFich(await pastaChaves(raiz), 'recuperacao.json')); }
+
+// Email de recuperação (3.1): escondido, cifrado com a chave dos dados em Portal/chaves/email.json
+export async function existeEmailRec(raiz) { return !!(await lerFich(await pastaChaves(raiz), 'email.json')); }
+export async function guardarEmailRec(raiz, m, email, { por } = {}) {
+  const cifra = await cifrarDados(m, 'portal', 'recuperacao', 'email', { email: String(email).trim() });
+  await Drive.escreverJSON('email.json', await pastaChaves(raiz), { cifra, por: por || null, em: new Date().toISOString() });
+}
+export async function lerEmailRec(raiz, m) {
+  const f = await lerFich(await pastaChaves(raiz), 'email.json');
+  if (!f?.cifra) return null;
+  return (await decifrarDados(m, 'portal', 'recuperacao', 'email', f.cifra))?.email || null;
+}
 
 // O molho para este aparelho (Portal/chaves/<id>.key): abre-o com a chave de cifra deste aparelho
 export async function receberMolho(raiz, id) {

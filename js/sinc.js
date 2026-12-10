@@ -4,7 +4,7 @@
 // Conflitos (o mesmo registo mudado em dois aparelhos): fica a alteração mais recente, e o Portal avisa.
 import * as Drive from './drive.js';
 
-export const V = '3.0';
+export const V = '3.1';
 const BD = () => self.GavetaBD;
 const PASTA = 'application/vnd.google-apps.folder';
 const PARALELO = 6;
@@ -231,6 +231,54 @@ export async function receber(raiz, apps, { estado, gravar, progresso, sinal, ap
 
 /* ---------------- browser (sem instalar): não guarda os dados ---------------- */
 // Apaga deste aparelho o que já está no Drive (registos e conteúdo dos ficheiros). O que ainda não foi enviado fica.
+/* ---------------- fase 6 (3.1): converter no próprio Drive ---------------- */
+// O telemóvel-chave passa todos os registos de uma app para a forma escolhida (cifrados, ou legíveis),
+// diretamente no Drive: também os de apps que não estão instaladas nele. Mantém a hora ("mod") de cada registo,
+// por isso os outros aparelhos não veem conflitos. cifrar = null → deixar legível.
+// progresso(feitos, total). Devolve { total, convertidos, jaEstavam, falhas }.
+export async function converterNoDrive(raiz, app, { cifrar, decifrar, aparelho, progresso, sinal } = {}) {
+  const res = { total: 0, convertidos: 0, jaEstavam: 0, falhas: 0 };
+  const appsP = (await Drive.procurar('apps', raiz, true))[0]; if (!appsP) return res;
+  const ap = (await Drive.procurar(app, appsP.id, true))[0]; if (!ap) return res;
+  const dados = (await Drive.procurar('dados', ap.id, true))[0]; if (!dados) return res;
+  const regP = (await Drive.procurar('registos', dados.id, true))[0]; if (!regP) return res;
+  const regs = [];
+  async function percorrer(id, col) {
+    for (const f of await Drive.listar(id)) {
+      if (f.mimeType === PASTA) await percorrer(f.id, col ? col + '/' + f.name : f.name);
+      else if (col && f.name.endsWith('.json')) regs.push({ f, col });
+    }
+  }
+  await percorrer(regP.id, '');
+  res.total = regs.length;
+  let feitos = 0;
+  progresso?.(0, regs.length);
+  const quer = !!cifrar;
+  await emParalelo(regs, async ({ f, col }) => {
+    const id = f.appProperties?.pid || f.name.replace(/\.json$/, '');
+    try {
+      const json = await Drive.lerJSON(f.id);
+      if (!!json.cifra === quer) { res.jaEstavam++; return; }
+      const d = json.cifra ? await decifrar(app, col, id, json.cifra) : (json.dados ?? {});
+      const base = { id: json.id ?? id, colecao: json.colecao ?? col, mod: json.mod, alteradoEm: json.alteradoEm, aparelho: aparelho || null };
+      const texto = JSON.stringify(quer ? { ...base, cifra: await cifrar(app, col, id, d) } : { ...base, dados: d }, null, 1);
+      const bytes = new TextEncoder().encode(texto);
+      await Drive.mudarConteudo(f.id, new Blob([bytes], { type: 'application/json' }), 'application/json');
+      // se este aparelho tem o registo (e não o mudou entretanto), fica a saber que o Drive já tem esta versão
+      const md5 = Drive.md5(bytes.buffer);
+      const db = await BD().abrir(); const t = db.transaction('docs', 'readwrite'); const st = t.objectStore('docs');
+      const local = await BD().req(st.get([app, col, id]));
+      if (local && !local.pendente) { local.md5 = md5; local.driveId = f.id; st.put(local); }
+      await BD().fim(t);
+      res.convertidos++;
+    } catch (e) {
+      if (e.code === 'sem_token' || e.code === 'rede' || e.code === 'cancelado') throw e;
+      res.falhas++;
+    } finally { progresso?.(++feitos, regs.length); }
+  }, sinal);
+  return res;
+}
+
 export async function limparSincronizados() {
   const d = await BD().abrir();
   const t = d.transaction(['docs', 'ficheiros'], 'readwrite');

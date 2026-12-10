@@ -2,7 +2,7 @@
 // No Drive:  Portal/apps/<id>/dados/registos/<coleção>/<id>.json   e   Portal/apps/<id>/dados/ficheiros/<nome> (<id>).<ext>
 import * as Drive from './drive.js';
 
-export const V = '3.0';
+export const V = '3.1';
 const BD = () => self.GavetaBD;
 const PARALELO = 4;
 
@@ -181,22 +181,4 @@ async function marcarEtiqueta(app, id) {
   const r = await BD().req(s.get([app, id]));
   if (r) { r.etiq = 1; s.put(r); }
   await BD().fim(t);
-}
-
-// fase 6: volta a enviar todos os registos de uma app (por exemplo, quando a cifra dessa app é ligada ou desligada)
-export async function reenviarRegistos(app) {
-  const d = await BD().abrir();
-  let n = 0;
-  await new Promise((ok, falha) => {
-    const t = d.transaction('docs', 'readwrite');
-    const s = t.objectStore('docs');
-    s.index('app').openCursor(IDBKeyRange.only(app)).onsuccess = e => {
-      const c = e.target.result; if (!c) return;
-      const r = c.value;
-      if (!r.apagado && !r.pendente) { r.pendente = 1; r.ver = (r.ver || 0) + 1; c.update(r); n++; }
-      c.continue();
-    };
-    t.oncomplete = ok; t.onerror = () => falha(t.error);
-  });
-  return n;
 }

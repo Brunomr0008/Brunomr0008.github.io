@@ -2,7 +2,7 @@
 import * as Drive from './drive.js';
 import * as Apps from './apps.js';
 
-export const V = '2.0';
+export const V = '3.1';
 const PASTA = 'application/vnd.google-apps.folder';
 const numV = n => parseInt(String(n).replace(/^v/i, ''), 10);
 
@@ -138,10 +138,6 @@ export async function definirCodigoEliminacao(raiz, segredo) {
   s.eliminar = { sal, resumo: await resumo(segredo, sal), iter: ITER, definidoEm: new Date().toISOString() };
   await Drive.escreverSeguranca(raiz, s);
   return s.eliminar;
-}
-export async function verificarCodigoEliminacao(raiz, segredo) {
-  const c = await codigoEliminacao(raiz);
-  return verificarCom(c, segredo);
 }
 // Verifica com um "resumo" já lido (por exemplo, a cópia guardada neste aparelho, para funcionar sem internet)
 export async function verificarCom(c, segredo) {
