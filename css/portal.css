@@ -1,6 +1,6 @@
 /* Portal — estilos */
 :root{
-  --portal-versao:"3.1";
+  --portal-versao:"3.2";
   --raio:1rem;
   font-family:"Inter","Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
   color:var(--tinta); background:var(--fundo);
@@ -396,3 +396,12 @@ input:not([type=file]):not([type=range]),select{border-radius:0.625rem;padding:.
 .cifra-apps li.certo{border-color:var(--ok)}
 .cifra-apps li.suave{border:0}
 #btn-digital{margin-top:.6rem}
+/* 3.2: ecrã do PIN mais simples — sem ✓ (entra sozinho), ⌫ à direita, impressão digital à esquerda */
+.logo.logo-bloq{width:4.75rem;height:4.75rem}
+.teclado button.vazio{visibility:hidden}
+.teclado button.dig{background:none;color:var(--acento);display:grid;place-items:center}
+.teclado button.dig svg{width:1.75rem;height:1.75rem}
+.teclado button.ok{background:var(--acento);color:var(--acento-tinta)}
+#btn-digital.dedo{display:block;margin:.6rem auto 0;color:var(--acento)}
+#btn-digital.dedo[hidden]{display:none}
+#btn-digital.dedo svg{width:2rem;height:2rem}
